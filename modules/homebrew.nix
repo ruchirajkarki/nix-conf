@@ -27,6 +27,7 @@
       "vercel"
       "mistral-vibe"
       "bitwarden-cli"
+      "xcodes"
 
       # media / system
       "ffmpeg"
