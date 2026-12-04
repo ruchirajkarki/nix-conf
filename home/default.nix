@@ -9,6 +9,7 @@
     ./shell.nix
     ./core.nix
     ./node.nix
+    ./nvm.nix
     ./git.nix
     ./gh.nix
     ./starship.nix

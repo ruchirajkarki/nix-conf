@@ -70,6 +70,7 @@ home/                user level (home-manager, every host)
   git.nix, gh.nix    git (gitalias) and GitHub CLI (awesome-gh-aliases)
   starship.nix       prompt
   node.nix           Node, pnpm/corepack, npm-installed CLIs (workstations)
+  nvm.nix            nvm (pinned flake input), auto-switch on .nvmrc
   neovim.nix         Neovim; its kickstart-based config lives in home/nvim/
   ntl-acp.nix        T3 Code ACP launcher (adapter lives in the vault)
   second-brain.nix   OBSIDIAN_VAULT_PATH / SECOND_BRAIN_MACHINE per host

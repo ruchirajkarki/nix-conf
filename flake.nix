@@ -28,6 +28,13 @@
       flake = false;
     };
 
+    # nvm is a sourced shell function, not a binary, so nixpkgs doesn't
+    # package it. Pin the upstream release instead; bump the tag to upgrade.
+    nvm-src = {
+      url = "github:nvm-sh/nvm/v0.41.0";
+      flake = false;
+    };
+
     # Pinned to 60623ec: newer nix-homebrew revisions stopped exporting
     # HOMEBREW_ORIGINAL_BREW_FILE, which brew 6.0.14 requires, so `brew bundle`
     # fails during `make deploy`. Remove the pin once upstream fixes it.

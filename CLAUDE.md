@@ -45,6 +45,8 @@ Entry point is `flake.nix`: it imports `hosts.nix`, adds `machineId` (the attrib
 
 Per-host differences are gated on `host` fields, never on duplicated modules: `host.kind` (`darwin`/`home`), `host.profile` (`workstation` installs npm agent CLIs and Neovim's compiler/JS tooling; `server` stays lean), `host.wsl`. `home/second-brain.nix` exports `OBSIDIAN_VAULT_PATH`, `SECOND_BRAIN_MACHINE`, `DISABLE_TELEMETRY` from `host`, because home-manager owns the zsh startup files and the vault's `setup_vault_env.py` can't write to them.
 
+`home/nvm.nix` sources nvm from the `nvm-src` flake input (nvm isn't in nixpkgs; bump the tag in `flake.nix` to upgrade) with `NVM_DIR=~/.nvm` for installed versions. It loads with `--no-use`, so the Nix `nodejs_22` stays the default `node`; a `chpwd` hook runs `nvm use` in directories with an `.nvmrc` and `nvm deactivate` when leaving.
+
 Where things go: a tool with a home-manager `programs.*` module is configured in `home/` (don't also list it as a package); plain CLI packages go in `lib/cli-packages.nix` (shared) or `modules/packages.nix` (macOS-only); GUI apps and anything missing from nixpkgs go in `modules/homebrew.nix`.
 
 `home/git.nix` takes the git identity from `host.gitName`/`host.gitEmail` and pulls in `gitalias` (170+ short git aliases); `home/gh.nix` pulls in `awesome-gh-aliases`. Both are documented in full in `README.md`. Activation deletes `~/.gitconfig`, so machine-specific git settings (e.g. the WSL credential helper) must be declared in Nix, not with `git config --global`.

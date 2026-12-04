@@ -95,13 +95,31 @@
         "type": "github"
       }
     },
+    "nvm-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793826845,
+        "narHash": "sha256-0yZneYYb5VXTr2Cm9zFK2H2/zjYs9t0CdLeltDY26gI=",
+        "owner": "nvm-sh",
+        "repo": "nvm",
+        "rev": "4e8758a801eea9479b32a904f31093e410ddaba4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nvm-sh",
+        "ref": "v0.41.0",
+        "repo": "nvm",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "brew-src": "brew-src",
         "darwin": "darwin",
         "home-manager": "home-manager",
         "nix-homebrew": "nix-homebrew",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "nvm-src": "nvm-src"
       }
     }
   },
