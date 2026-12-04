@@ -51,7 +51,8 @@
       "t3-code@nightly"
       "xcodes-app"
 
-      # media
+      # media / animation
+      "blender@lts"
       "iina"
 
       # music production
