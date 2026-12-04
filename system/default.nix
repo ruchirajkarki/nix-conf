@@ -1,0 +1,10 @@
+{host, ...}: {
+  # System level for Linux hosts (Ubuntu), applied with numtide system-manager.
+  # Only what home-manager can't do (root daemons, /etc) belongs here; the
+  # rest of the OS (apt, Docker, UFW, sshd) stays with Ubuntu.
+  imports = [
+    ./tailscale.nix
+  ];
+
+  nixpkgs.hostPlatform = host.system;
+}

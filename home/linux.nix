@@ -11,7 +11,10 @@ in {
   # Standalone home-manager on an existing Linux OS (Ubuntu). macOS gets these
   # tools system-wide from modules/packages.nix instead.
   home.packages =
-    [pkgs.gnumake] # drives this repo's Makefile; macOS ships its own
+    [
+      pkgs.gnumake # drives this repo's Makefile; macOS ships its own
+      pkgs.tailscale # CLI on the user PATH; the daemon is system/tailscale.nix
+    ]
     ++ cli.base
     ++ (
       if host.profile == "workstation"

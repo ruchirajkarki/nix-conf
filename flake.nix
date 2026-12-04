@@ -28,6 +28,12 @@
       flake = false;
     };
 
+    # System level (root daemons, /etc) on non-NixOS Linux hosts.
+    system-manager = {
+      url = "github:numtide/system-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # nvm is a sourced shell function, not a binary, so nixpkgs doesn't
     # package it. Pin the upstream release instead; bump the tag to upgrade.
     nvm-src = {
@@ -49,6 +55,7 @@
     darwin,
     home-manager,
     nix-homebrew,
+    system-manager,
     ...
   }: let
     inherit (nixpkgs) lib;
@@ -113,6 +120,12 @@
           ++ lib.optional host.wsl ./home/wsl.nix;
       };
 
+    mkSystem = host:
+      system-manager.lib.makeSystemConfig {
+        specialArgs = argsFor host;
+        modules = [./system];
+      };
+
     darwinHosts = lib.filterAttrs (_: h: h.kind == "darwin") hosts;
     homeHosts = lib.filterAttrs (_: h: h.kind == "home") hosts;
 
@@ -126,10 +139,16 @@
     homeConfigurations =
       lib.mapAttrs' (_: h: lib.nameValuePair "${h.username}@${h.hostname}" (mkHome h)) homeHosts;
 
+    # System level for the same Linux hosts, keyed by hostname:
+    # `sudo nix run .#system-manager -- switch --flake .`
+    systemConfigs =
+      lib.mapAttrs' (_: h: lib.nameValuePair h.hostname (mkSystem h)) homeHosts;
+
     # `nix run .#home-manager -- switch --flake .` bootstraps a Linux host
     # without a separately installed home-manager.
     packages = lib.genAttrs (lib.filter (lib.hasSuffix "linux") systems) (system: {
       home-manager = home-manager.packages.${system}.home-manager;
+      system-manager = system-manager.packages.${system}.default;
     });
 
     formatter = lib.genAttrs systems (system: nixpkgs.legacyPackages.${system}.alejandra);

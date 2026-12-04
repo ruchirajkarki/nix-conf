@@ -1,7 +1,7 @@
 NIX   := nix --extra-experimental-features 'nix-command flakes'
 UNAME := $(shell uname -s)
 
-.PHONY: deploy build check dry-run fmt update gc hosts
+.PHONY: deploy build check dry-run fmt update gc hosts system system-build
 
 ifeq ($(UNAME),Darwin)
 # ---------------------------------------------------------------- macOS ----
@@ -45,6 +45,16 @@ build: ## build without switching
 
 dry-run: build ## show what a switch would change
 	$(NIX) store diff-closures $(HM_PROFILE) ./result
+
+# System level (system/: tailscaled, ...) via numtide system-manager. Evaluates
+# as $(USER); only activation runs under sudo.
+SYS_TARGET ?= $(shell hostname)
+
+system: ## apply system/ (root daemons, /etc) with system-manager
+	$(NIX) run .#system-manager -- switch --sudo --flake '.#$(SYS_TARGET)'
+
+system-build: ## build system/ without applying
+	$(NIX) build '.#systemConfigs.$(SYS_TARGET)'
 
 gc: ## delete generations older than 14 days, GC and optimise the store now
 	$(NIX) run .#home-manager -- expire-generations '-14 days'

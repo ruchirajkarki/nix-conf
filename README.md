@@ -9,6 +9,10 @@ Declarative config for all of Ruchi's machines, one flake:
 | `gorkha-vps` | `gorkha` (root) | standalone home-manager, `server` profile |
 | `racknerd-ktm` | `ktm` (user `subash`) | standalone home-manager, `server` profile |
 
+Linux hosts also get a small Nix-managed system layer (`system/`, applied
+with [system-manager](https://github.com/numtide/system-manager)) for things
+home-manager can't do as a user: currently the Tailscale daemon.
+
 Nix itself is installed by [Determinate Nix](https://github.com/DeterminateSystems/nix-installer)
 everywhere. On Linux only the user environment is managed by Nix; the OS
 (apt, Docker, UFW, Tailscale, sshd, Azure CLI, wslu) stays with Ubuntu. Host
@@ -29,6 +33,8 @@ home-manager (`<user>@<hostname>`) on Linux.
 | `make update`  | bump flake inputs                                            |
 | `make gc`      | prune generations older than 14 days, GC and optimise now    |
 | `make hosts`   | list configured hosts                                        |
+| `make system`  | Linux only: apply `system/` (tailscaled) via system-manager  |
+| `make system-build` | Linux only: build `system/` without applying            |
 
 On macOS, garbage collection also runs on its own every Sunday at 03:00
 (launchd job `org.nixos.nix-gc`, log at `/var/log/nix-gc.log`), followed by a
@@ -41,7 +47,12 @@ Homebrew cache prune at 03:30. On Linux run `make gc` by hand.
 3. Add an entry to `hosts.nix` (`kind = "home"`, hostname = `hostname` output).
 4. First switch (no `make` yet): `nix run .#home-manager -- switch -b hm-backup --flake .`
    After that, `make deploy` / `nd`.
-5. Make the Nix zsh the login shell (the distro zsh doesn't match fzf-tab's
+5. Tailscale: if the host already has Tailscale from apt, stop it first
+   (`sudo systemctl disable --now tailscaled`; state in `/var/lib/tailscale`
+   is reused). Then `make system`, `sudo apt remove tailscale` if it was there,
+   and `sudo tailscale up` (plus your flags, e.g. `--ssh`) on a fresh host.
+   Do this from the public IP, not over Tailscale SSH.
+6. Make the Nix zsh the login shell (the distro zsh doesn't match fzf-tab's
    compiled module and prompts "fzftab module needs to be rebuild" on every
    shell):
    `echo ~/.nix-profile/bin/zsh | sudo tee -a /etc/shells && sudo usermod -s ~/.nix-profile/bin/zsh $USER`
@@ -75,8 +86,11 @@ home/                user level (home-manager, every host)
   ntl-acp.nix        T3 Code ACP launcher (adapter lives in the vault)
   second-brain.nix   OBSIDIAN_VAULT_PATH / SECOND_BRAIN_MACHINE per host
   colima.nix         macOS only: Docker VM via launchd
+  t3.nix             T3 Code CLI/server (`t3`, npm) on every host
   linux.nix          Linux only: CLI packages, genericLinux integration
-  wsl.nix            WSL only: wslview browser, Windows Git Credential Manager
+  wsl.nix            WSL only: Google Chrome, wslview browser, Windows Git Credential Manager
+system/              Linux system level (system-manager)
+  tailscale.nix      tailscaled systemd service + CLI
 scripts/             install-rosetta / uninstall-rosetta
 ```
 

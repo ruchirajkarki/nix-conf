@@ -13,7 +13,7 @@ A multi-host flake. `hosts.nix` is the machine registry (names = second-brain `m
 - `mac-personal` - `nix-darwin` + `home-manager` on `Ruchis-MacBook-Air` (`aarch64-darwin`, user `ruchirajkarki`). System-level state (Homebrew, macOS defaults, users) lives in `modules/`.
 - `work-pc-wsl`, `gorkha-vps`, `racknerd-ktm` - **standalone home-manager** on existing Ubuntu (`x86_64-linux`). Only the user environment is Nix-managed; the OS (apt packages, Docker, UFW, Tailscale, sshd, Azure CLI, wslu) is not, and should not be moved into this repo without asking.
 
-User-level dotfiles/tooling live in `home/` and are shared by every host.
+User-level dotfiles/tooling live in `home/` and are shared by every host. On the Linux hosts, root-level pieces home-manager can't do (currently only the `tailscaled` systemd service) live in `system/` and are applied with numtide **system-manager** (`systemConfigs.<hostname>`, `make system`); everything else system-level stays with Ubuntu.
 
 ## Commands
 
@@ -26,6 +26,7 @@ The Makefile branches on `uname`: nix-darwin on macOS, home-manager target `<use
 - `make fmt` - format all `.nix` files with Alejandra. Run before committing.
 - `make gc` - prune generations older than 14 days and GC/optimise the store now.
 - `make hosts` - list hosts.
+- `make system` / `make system-build` (Linux) - apply/build `system/` via system-manager (`switch --sudo`: evaluates as the user, activates as root). `--target-host` on the system-manager CLI can deploy to a VPS over SSH.
 
 New files must be `git add`ed (or `git add -N`) before Nix can see them. There is no test suite; correctness is verified by building every affected host. When touching shared `home/` modules, build all Linux hosts (`nix build '.#homeConfigurations."<user>@<host>".activationPackage'`) and evaluate the darwin drvPath.
 
@@ -43,9 +44,11 @@ Entry point is `flake.nix`: it imports `hosts.nix`, adds `machineId` (the attrib
   - `host-users.nix` - hostname/computerName and the macOS user account.
 - `homeConfigurations."<user>@<hostname>"` (kind `home`): `home/` + `home/linux.nix` (+ `home/wsl.nix` when `host.wsl`). `packages.<linux>.home-manager` exposes the pinned home-manager CLI for bootstrap.
 
-Per-host differences are gated on `host` fields, never on duplicated modules: `host.kind` (`darwin`/`home`), `host.profile` (`workstation` installs npm agent CLIs and Neovim's compiler/JS tooling; `server` stays lean), `host.wsl`. `home/second-brain.nix` exports `OBSIDIAN_VAULT_PATH`, `SECOND_BRAIN_MACHINE`, `DISABLE_TELEMETRY` from `host`, because home-manager owns the zsh startup files and the vault's `setup_vault_env.py` can't write to them.
+Per-host differences are gated on `host` fields, never on duplicated modules: `host.kind` (`darwin`/`home`), `host.profile` (`workstation` installs npm agent CLIs and Neovim's compiler/JS tooling; `server` stays lean), `host.wsl` (`home/wsl.nix`: Google Chrome + `CHROME_PATH`, wslview, Windows Git Credential Manager; GUI/browser packages never go on the `server` hosts). `home/second-brain.nix` exports `OBSIDIAN_VAULT_PATH`, `SECOND_BRAIN_MACHINE`, `DISABLE_TELEMETRY` from `host`, because home-manager owns the zsh startup files and the vault's `setup_vault_env.py` can't write to them.
 
 `home/nvm.nix` sources nvm from the `nvm-src` flake input (nvm isn't in nixpkgs; bump the tag in `flake.nix` to upgrade) with `NVM_DIR=~/.nvm` for installed versions. It loads with `--no-use`, so the Nix `nodejs_22` stays the default `node`; a `chpwd` hook runs `nvm use` in directories with an `.nvmrc` and `nvm deactivate` when leaving.
+
+Tailscale: macOS uses the `tailscale-app` cask; Linux runs `tailscaled` from `system/tailscale.nix` (state `/var/lib/tailscale`, same as the apt package, so migrating keeps node identity) with the CLI also in `home/linux.nix`. T3 Code: `home/t3.nix` installs the `t3` CLI from npm on every host (nixpkgs `t3code` lags); macOS also gets the `t3-code@nightly` desktop cask.
 
 Where things go: a tool with a home-manager `programs.*` module is configured in `home/` (don't also list it as a package); plain CLI packages go in `lib/cli-packages.nix` (shared) or `modules/packages.nix` (macOS-only); GUI apps and anything missing from nixpkgs go in `modules/homebrew.nix`.
 

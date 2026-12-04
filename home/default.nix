@@ -17,6 +17,7 @@
     ./neovim.nix
     ./ntl-acp.nix
     ./second-brain.nix
+    ./t3.nix
   ];
 
   home = {
