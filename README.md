@@ -41,6 +41,10 @@ Homebrew cache prune at 03:30. On Linux run `make gc` by hand.
 3. Add an entry to `hosts.nix` (`kind = "home"`, hostname = `hostname` output).
 4. First switch (no `make` yet): `nix run .#home-manager -- switch -b hm-backup --flake .`
    After that, `make deploy` / `nd`.
+5. Make the Nix zsh the login shell (the distro zsh doesn't match fzf-tab's
+   compiled module and prompts "fzftab module needs to be rebuild" on every
+   shell):
+   `echo ~/.nix-profile/bin/zsh | sudo tee -a /etc/shells && sudo usermod -s ~/.nix-profile/bin/zsh $USER`
 
 Pre-existing dotfiles that home-manager would overwrite are renamed with a
 `.hm-backup` suffix. zsh config moves to `~/.config/zsh` (`ZDOTDIR`), so an old
