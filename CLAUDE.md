@@ -61,6 +61,7 @@ Where things go: a tool with a home-manager `programs.*` module is configured in
 - Format Nix files with `nix fmt` (Alejandra); 2-space indentation, trailing commas, sorted attributes where practical.
 - Name modules kebab-case (e.g. `homebrew-mirror.nix`).
 - Keep system-wide concerns in `modules/`, user-specific/dotfile concerns in `home/` — don't cross-contaminate.
+- Work directly on `main` (owner rule, 2026-12-04): commit and push to `main`, no feature branches or PRs for this repo.
 - Commit messages follow Conventional Commits (`feat(home): ...`, `fix(modules): ...`).
 - Before committing: run `nix build` for the host and `nix flake check`. When touching `home/git.nix` specifically, be aware activation overwrites `~/.gitconfig`.
 - Never commit secrets; verify the host entry in `hosts.nix` is correct before deploying.
