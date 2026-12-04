@@ -49,6 +49,7 @@
       # First deploy: remove the hand-installed "/Applications/T3 Code (Nightly).app"
       # so brew can install over it; ~/.t3 (settings, threads) is untouched.
       "t3-code@nightly"
+      "xcodes-app"
 
       # media
       "iina"
