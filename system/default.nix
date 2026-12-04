@@ -4,6 +4,7 @@
   # rest of the OS (apt, Docker, UFW, sshd) stays with Ubuntu.
   imports = [
     ./tailscale.nix
+    ./sudo-path.nix
   ];
 
   nixpkgs.hostPlatform = host.system;
