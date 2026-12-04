@@ -8,40 +8,48 @@ When asked to install, configure, or change something on this machine, always pr
 
 ## What this is
 
-A personal `nix-darwin` + `home-manager` flake that declaratively configures a single macOS machine (`Ruchis-MacBook-Air`, `aarch64-darwin`, user `ruchirajkarki`). System-level state (Homebrew, macOS defaults, users) lives in `modules/`; user-level dotfiles/tooling live in `home/`.
+A multi-host flake. `hosts.nix` is the machine registry (names = second-brain `machine_id`s):
+
+- `mac-personal` - `nix-darwin` + `home-manager` on `Ruchis-MacBook-Air` (`aarch64-darwin`, user `ruchirajkarki`). System-level state (Homebrew, macOS defaults, users) lives in `modules/`.
+- `work-pc-wsl`, `gorkha-vps`, `racknerd-ktm` - **standalone home-manager** on existing Ubuntu (`x86_64-linux`). Only the user environment is Nix-managed; the OS (apt packages, Docker, UFW, Tailscale, sshd, Azure CLI, wslu) is not, and should not be moved into this repo without asking.
+
+User-level dotfiles/tooling live in `home/` and are shared by every host.
 
 ## Commands
 
-- `make deploy` — build and switch (requires `sudo`). The standard way to apply changes.
-- `make build` — build only; use it to verify a change evaluates/builds before applying.
-- `make dry-run` — build, then preview what a switch would change.
-- `make check` — `nix flake check`.
-- `make fmt` — format all `.nix` files with Alejandra (`nix fmt .`; bare `nix fmt` reads stdin). Run before committing.
-- `make gc` — prune generations older than 14 days and GC/optimise the store right now.
+The Makefile branches on `uname`: nix-darwin on macOS, home-manager target `<user>@<hostname>` on Linux (override with `HM_TARGET=`).
 
-New files must be `git add`ed (or `git add -N`) before Nix can see them. There is no test suite; correctness is verified by `make build` / `make check` succeeding and, for risky changes, a dry run.
+- `make deploy` - build and switch (macOS needs `sudo`). The standard way to apply changes. Alias `nd`.
+- `make build` - build only; use it to verify a change evaluates/builds before applying.
+- `make dry-run` - build, then preview what a switch would change.
+- `make check` - `nix flake check` (only checks the current platform; darwin can't be checked from Linux, but `nix eval --raw .#darwinConfigurations.Ruchis-MacBook-Air.system.drvPath` evaluates it).
+- `make fmt` - format all `.nix` files with Alejandra. Run before committing.
+- `make gc` - prune generations older than 14 days and GC/optimise the store now.
+- `make hosts` - list hosts.
+
+New files must be `git add`ed (or `git add -N`) before Nix can see them. There is no test suite; correctness is verified by building every affected host. When touching shared `home/` modules, build all Linux hosts (`nix build '.#homeConfigurations."<user>@<host>".activationPackage'`) and evaluate the darwin drvPath.
 
 ## Architecture
 
-Nix is installed and managed by **Determinate Nix**, so `nix.enable = false`. That makes `nix.settings`, `nix.gc` and `nix.optimise` unusable: daemon settings belong in `/etc/nix/nix.custom.conf`, and GC is a custom launchd daemon (`org.nixos.nix-gc`, weekly) in `modules/nix-core.nix`.
+Nix is installed and managed by **Determinate Nix** on every host, so on macOS `nix.enable = false`. That makes `nix.settings`, `nix.gc` and `nix.optimise` unusable: daemon settings belong in `/etc/nix/nix.custom.conf`, and GC is a custom launchd daemon (`org.nixos.nix-gc`, weekly) in `modules/nix-core.nix`. Linux hosts have no scheduled GC; run `make gc`.
 
-Entry point is `flake.nix`: it pins `hostname`, `username`, and `useremail` as local `let` bindings and threads them into every module via `specialArgs`. The `darwinConfigurations.<hostname>` output composes:
+Entry point is `flake.nix`: it imports `hosts.nix`, adds `machineId` (the attribute name) to each entry, and passes `host` (the whole entry) plus `username`, `useremail`, `hostname` and every flake input to all modules via `specialArgs` / `extraSpecialArgs`. Machine identity therefore lives only in `hosts.nix`.
 
-1. **System modules** (`modules/`):
-   - `nix-core.nix` — nixpkgs settings, plus the weekly Nix GC daemon and the Homebrew cache-cleanup agent.
-   - `system.nix` — macOS defaults (Dock, Finder, trackpad, keyboard, screenshots, login window, etc). Prefer typed `system.defaults.*` options; use `CustomUserPreferences` only for keys nix-darwin has no option for.
-   - `packages.nix` — `environment.systemPackages` (plain nixpkgs CLI tools) and `fonts.packages`.
-   - `homebrew.nix` — `nix-homebrew` (the Homebrew install itself) and the `homebrew` block (`brews`/`casks`). `onActivation.cleanup = "zap"` means anything removed from this list is uninstalled, app data included, on the next deploy.
-   - `host-users.nix` — hostname/computerName and the macOS user account.
-2. **home-manager** — `home/default.nix` imports the per-concern user modules (`shell.nix`, `core.nix`, `node.nix`, `git.nix`, `gh.nix`, `starship.nix`, `fzf-bat.nix`, `neovim.nix`). The Neovim Lua config lives in `home/nvim/` and is linked to `~/.config/nvim`.
+- `darwinConfigurations.<hostname>` (kind `darwin`): `modules/*` + nix-homebrew + home-manager with `home/` and `home/colima.nix`.
+  - `nix-core.nix` - nixpkgs settings, weekly Nix GC daemon, Homebrew cache-cleanup agent.
+  - `system.nix` - macOS defaults. Prefer typed `system.defaults.*` options; use `CustomUserPreferences` only for keys nix-darwin has no option for.
+  - `packages.nix` - `environment.systemPackages` (shared lists from `lib/cli-packages.nix` + macOS-only tools) and `fonts.packages`.
+  - `homebrew.nix` - `nix-homebrew` and the `homebrew` block. `onActivation.cleanup = "zap"` means anything removed from this list is uninstalled, app data included, on the next deploy.
+  - `host-users.nix` - hostname/computerName and the macOS user account.
+- `homeConfigurations."<user>@<hostname>"` (kind `home`): `home/` + `home/linux.nix` (+ `home/wsl.nix` when `host.wsl`). `packages.<linux>.home-manager` exposes the pinned home-manager CLI for bootstrap.
 
-Where things go: a tool with a home-manager `programs.*` module is configured in `home/` (don't also list it as a package); plain packages go in `modules/packages.nix`; GUI apps and anything missing from nixpkgs go in `modules/homebrew.nix`.
+Per-host differences are gated on `host` fields, never on duplicated modules: `host.kind` (`darwin`/`home`), `host.profile` (`workstation` installs npm agent CLIs and Neovim's compiler/JS tooling; `server` stays lean), `host.wsl`. `home/second-brain.nix` exports `OBSIDIAN_VAULT_PATH`, `SECOND_BRAIN_MACHINE`, `DISABLE_TELEMETRY` from `host`, because home-manager owns the zsh startup files and the vault's `setup_vault_env.py` can't write to them.
 
-Because `specialArgs = inputs // {inherit username useremail hostname;}`, every module (system and home-manager alike) can destructure `username`, `useremail`, `hostname`, plus any flake input, directly from its function arguments — that's the mechanism that keeps the machine identity centralized in `flake.nix` instead of duplicated across modules.
+Where things go: a tool with a home-manager `programs.*` module is configured in `home/` (don't also list it as a package); plain CLI packages go in `lib/cli-packages.nix` (shared) or `modules/packages.nix` (macOS-only); GUI apps and anything missing from nixpkgs go in `modules/homebrew.nix`.
 
-`home/git.nix` pulls in `gitalias` (170+ short git aliases) and `home/gh.nix` pulls in `awesome-gh-aliases` for the GitHub CLI; both are documented in full in `README.md` if alias behavior needs to be looked up.
+`home/git.nix` takes the git identity from `host.gitName`/`host.gitEmail` and pulls in `gitalias` (170+ short git aliases); `home/gh.nix` pulls in `awesome-gh-aliases`. Both are documented in full in `README.md`. Activation deletes `~/.gitconfig`, so machine-specific git settings (e.g. the WSL credential helper) must be declared in Nix, not with `git config --global`.
 
-`scripts/install-rosetta.sh` / `uninstall-rosetta.sh` are wrapped into packages via `writeShellScriptBin` in `packages.nix` and exposed as the `install-rosetta` / `uninstall-rosetta` commands in the resulting system.
+`scripts/install-rosetta.sh` / `uninstall-rosetta.sh` are wrapped into packages via `writeShellScriptBin` in `packages.nix` and exposed as the `install-rosetta` / `uninstall-rosetta` commands on macOS.
 
 ## Conventions
 
@@ -50,7 +58,7 @@ Because `specialArgs = inputs // {inherit username useremail hostname;}`, every 
 - Keep system-wide concerns in `modules/`, user-specific/dotfile concerns in `home/` — don't cross-contaminate.
 - Commit messages follow Conventional Commits (`feat(home): ...`, `fix(modules): ...`).
 - Before committing: run `nix build` for the host and `nix flake check`. When touching `home/git.nix` specifically, be aware activation overwrites `~/.gitconfig`.
-- Never commit secrets; verify `hostname`, `username`, `useremail` in `flake.nix` are correct before deploying.
+- Never commit secrets; verify the host entry in `hosts.nix` is correct before deploying.
 
 ## Project Agents & Special Implementations
 

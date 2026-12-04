@@ -1,11 +1,11 @@
 {
-  config,
   pkgs,
   lib,
+  host,
   ...
 }: let
   nodejs = pkgs.nodejs_22;
-  defaultVault = "${config.home.homeDirectory}/Documents/second-brain";
+  defaultVault = host.vaultPath;
 in {
   # Launcher that T3 Code runs as a local ACP agent command. The absolute path
   # is used because GUI apps do not inherit the shell PATH.

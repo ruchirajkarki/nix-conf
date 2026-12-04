@@ -1,5 +1,5 @@
 {
-  description = "Nix for macOS configuration";
+  description = "Nix for macOS + Linux (home-manager) multi-host configuration";
 
   nixConfig = {
     substituters = [
@@ -44,36 +44,87 @@
     nix-homebrew,
     ...
   }: let
-    username = "ruchirajkarki";
-    useremail = "ruchirajkarki@icloud.com";
-    system = "aarch64-darwin";
-    hostname = "Ruchis-MacBook-Air";
+    inherit (nixpkgs) lib;
 
-    specialArgs = inputs // {inherit username useremail hostname;};
+    # Attribute names are second-brain machine ids; expose them as `machineId`.
+    hosts = lib.mapAttrs (machineId: h: h // {inherit machineId;}) (import ./hosts.nix);
+
+    # Every module (system and home-manager) can destructure `username`,
+    # `useremail`, `hostname`, `host` (the full hosts.nix entry) and any flake
+    # input from its arguments.
+    argsFor = host:
+      inputs
+      // {
+        inherit host;
+        inherit (host) username useremail hostname;
+      };
+
+    mkDarwin = host: let
+      specialArgs = argsFor host;
+    in
+      darwin.lib.darwinSystem {
+        inherit (host) system;
+        inherit specialArgs;
+        modules = [
+          ./modules/nix-core.nix
+          ./modules/system.nix
+          ./modules/packages.nix
+          ./modules/homebrew.nix
+          ./modules/host-users.nix
+
+          nix-homebrew.darwinModules.nix-homebrew
+
+          home-manager.darwinModules.home-manager
+          {
+            home-manager = {
+              useGlobalPkgs = true;
+              useUserPackages = true;
+              extraSpecialArgs = specialArgs;
+              users.${host.username} = {
+                imports = [
+                  ./home
+                  ./home/colima.nix
+                ];
+              };
+            };
+          }
+        ];
+      };
+
+    mkHome = host:
+      home-manager.lib.homeManagerConfiguration {
+        pkgs = import nixpkgs {
+          inherit (host) system;
+          config.allowUnfree = true;
+        };
+        extraSpecialArgs = argsFor host;
+        modules =
+          [
+            ./home
+            ./home/linux.nix
+          ]
+          ++ lib.optional host.wsl ./home/wsl.nix;
+      };
+
+    darwinHosts = lib.filterAttrs (_: h: h.kind == "darwin") hosts;
+    homeHosts = lib.filterAttrs (_: h: h.kind == "home") hosts;
+
+    systems = ["aarch64-darwin" "x86_64-linux" "aarch64-linux"];
   in {
-    darwinConfigurations."${hostname}" = darwin.lib.darwinSystem {
-      inherit system specialArgs;
-      modules = [
-        ./modules/nix-core.nix
-        ./modules/system.nix
-        ./modules/packages.nix
-        ./modules/homebrew.nix
-        ./modules/host-users.nix
+    darwinConfigurations =
+      lib.mapAttrs' (_: h: lib.nameValuePair h.hostname (mkDarwin h)) darwinHosts;
 
-        nix-homebrew.darwinModules.nix-homebrew
+    # Named `<user>@<hostname>` so `home-manager switch --flake .` picks the
+    # right one automatically on each machine.
+    homeConfigurations =
+      lib.mapAttrs' (_: h: lib.nameValuePair "${h.username}@${h.hostname}" (mkHome h)) homeHosts;
 
-        home-manager.darwinModules.home-manager
-        {
-          home-manager = {
-            useGlobalPkgs = true;
-            useUserPackages = true;
-            extraSpecialArgs = specialArgs;
-            users.${username} = import ./home;
-          };
-        }
-      ];
-    };
+    # `nix run .#home-manager -- switch --flake .` bootstraps a Linux host
+    # without a separately installed home-manager.
+    packages = lib.genAttrs (lib.filter (lib.hasSuffix "linux") systems) (system: {
+      home-manager = home-manager.packages.${system}.home-manager;
+    });
 
-    formatter.${system} = nixpkgs.legacyPackages.${system}.alejandra;
+    formatter = lib.genAttrs systems (system: nixpkgs.legacyPackages.${system}.alejandra);
   };
 }

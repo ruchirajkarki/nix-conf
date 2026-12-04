@@ -1,4 +1,10 @@
-{username, ...}: {
+{
+  username,
+  host,
+  ...
+}: {
+  # Shared by every host. Platform-specific modules are added per host kind in
+  # flake.nix: colima.nix (macOS), linux.nix (Linux), wsl.nix (WSL).
   imports = [
     ./shell.nix
     ./core.nix
@@ -8,13 +14,18 @@
     ./starship.nix
     ./fzf-bat.nix
     ./neovim.nix
-    ./colima.nix
     ./ntl-acp.nix
+    ./second-brain.nix
   ];
 
   home = {
     username = username;
-    homeDirectory = "/Users/${username}";
+    homeDirectory =
+      if host.kind == "darwin"
+      then "/Users/${username}"
+      else if username == "root"
+      then "/root"
+      else "/home/${username}";
     stateVersion = "25.05";
   };
 

@@ -1,10 +1,23 @@
 # nix-conf
 
-Declarative config for `Ruchis-MacBook-Air` (aarch64-darwin): nix-darwin for the
-system, home-manager for the user, nix-homebrew for GUI apps. Nix itself is
-installed by [Determinate Nix](https://github.com/DeterminateSystems/nix-installer).
+Declarative config for all of Ruchi's machines, one flake:
+
+| Host (`hosts.nix`) | Machine | How |
+| --- | --- | --- |
+| `mac-personal` | `Ruchis-MacBook-Air`, aarch64-darwin | nix-darwin (system) + home-manager + nix-homebrew |
+| `work-pc-wsl` | WSL2 Ubuntu on `DESKTOP-B2GRB3G` | standalone home-manager, `workstation` profile |
+| `gorkha-vps` | `gorkha` (root) | standalone home-manager, `server` profile |
+| `racknerd-ktm` | `ktm` (user `subash`) | standalone home-manager, `server` profile |
+
+Nix itself is installed by [Determinate Nix](https://github.com/DeterminateSystems/nix-installer)
+everywhere. On Linux only the user environment is managed by Nix; the OS
+(apt, Docker, UFW, Tailscale, sshd, Azure CLI, wslu) stays with Ubuntu. Host
+names match `machine_id` in the second-brain vault's `docs/agents/machines.md`.
 
 ## Usage
+
+The same commands work on every host; the Makefile picks nix-darwin on macOS and
+home-manager (`<user>@<hostname>`) on Linux.
 
 | Command        | What it does                                                 |
 | -------------- | ------------------------------------------------------------ |
@@ -15,36 +28,58 @@ installed by [Determinate Nix](https://github.com/DeterminateSystems/nix-install
 | `make fmt`     | format with Alejandra                                        |
 | `make update`  | bump flake inputs                                            |
 | `make gc`      | prune generations older than 14 days, GC and optimise now    |
+| `make hosts`   | list configured hosts                                        |
 
-Garbage collection also runs on its own every Sunday at 03:00 (launchd job
-`org.nixos.nix-gc`, log at `/var/log/nix-gc.log`), followed by a Homebrew
-cache prune at 03:30.
+On macOS, garbage collection also runs on its own every Sunday at 03:00
+(launchd job `org.nixos.nix-gc`, log at `/var/log/nix-gc.log`), followed by a
+Homebrew cache prune at 03:30. On Linux run `make gc` by hand.
+
+### New Linux host
+
+1. Install Determinate Nix: `curl -fsSL https://install.determinate.systems/nix | sh -s -- install`
+2. `git clone git@github.com:ruchirajkarki/nix-conf.git ~/nix-conf && cd ~/nix-conf`
+3. Add an entry to `hosts.nix` (`kind = "home"`, hostname = `hostname` output).
+4. First switch (no `make` yet): `nix run .#home-manager -- switch -b hm-backup --flake .`
+   After that, `make deploy` / `nd`.
+
+Pre-existing dotfiles that home-manager would overwrite are renamed with a
+`.hm-backup` suffix. zsh config moves to `~/.config/zsh` (`ZDOTDIR`), so an old
+`~/.zshrc` (e.g. oh-my-zsh) is no longer read; delete `~/.zshenv` to go back.
 
 ## Layout
 
 ```
-flake.nix            entry point; pins hostname/username/useremail
-modules/             system level (nix-darwin)
+flake.nix            entry point; builds darwin + home-manager configs from hosts.nix
+hosts.nix            machine registry: hostname, user, git identity, profile, vault path
+lib/cli-packages.nix shared CLI package lists (base / gnu / workstation / server)
+modules/             system level (nix-darwin, macOS only)
   nix-core.nix       nixpkgs settings, scheduled GC
   system.nix         macOS defaults: Dock, Finder, keyboard, trackpad, ...
   packages.nix       system CLI tools and fonts from nixpkgs
   homebrew.nix       Homebrew brews and casks (cleanup = "zap")
   host-users.nix     hostname and user account
-home/                user level (home-manager)
-  default.nix        imports the modules below
+home/                user level (home-manager, every host)
+  default.nix        imports the shared modules below
   shell.nix          zsh, aliases, claude-* wrappers
   core.nix           direnv, nix-index, zoxide, eza, yazi, tmux
   fzf-bat.nix        fzf and bat
   git.nix, gh.nix    git (gitalias) and GitHub CLI (awesome-gh-aliases)
   starship.nix       prompt
-  node.nix           Node, pnpm/corepack, npm-installed CLIs
+  node.nix           Node, pnpm/corepack, npm-installed CLIs (workstations)
   neovim.nix         Neovim; its kickstart-based config lives in home/nvim/
+  ntl-acp.nix        T3 Code ACP launcher (adapter lives in the vault)
+  second-brain.nix   OBSIDIAN_VAULT_PATH / SECOND_BRAIN_MACHINE per host
+  colima.nix         macOS only: Docker VM via launchd
+  linux.nix          Linux only: CLI packages, genericLinux integration
+  wsl.nix            WSL only: wslview browser, Windows Git Credential Manager
 scripts/             install-rosetta / uninstall-rosetta
 ```
 
 Rule of thumb: a tool with a home-manager `programs.*` module is configured in
-`home/`; plain packages go in `modules/packages.nix`; GUI apps and anything
-missing from nixpkgs go in `modules/homebrew.nix`.
+`home/`; plain CLI packages go in `lib/cli-packages.nix` (shared) or
+`modules/packages.nix` (macOS-only); GUI apps and anything missing from nixpkgs
+go in `modules/homebrew.nix`. Gate per-host differences on the `host` argument
+(`host.kind`, `host.profile`, `host.wsl`) rather than adding per-host copies.
 
 ## Git Aliases (Gitalias)
 

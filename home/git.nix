@@ -1,7 +1,6 @@
 {
   lib,
-  username,
-  useremail,
+  host,
   ...
 }: {
   # `programs.git` will generate the config file: ~/.config/git/config
@@ -19,8 +18,8 @@
 
     settings = {
       user = {
-        name = "ruchirajkarki";
-        email = "ruchirajkarki@gmail.com";
+        name = host.gitName;
+        email = host.gitEmail;
       };
 
       init.defaultBranch = "main";
