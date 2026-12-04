@@ -54,30 +54,34 @@ in
       home.activation = lib.mkIf (host.profile == "workstation") ({
           # Install claude-token-optimizer globally for cto alias
           "install-cto" = lib.hm.dag.entryAfter ["writeBoundary"] ''
-            mkdir -p ${dataHome}/cto
-            if [[ ! -d ${dataHome}/cto/lib/node_modules/claude-token-optimizer ]]; then
-              ${nodejs}/bin/npm install -g --prefix ${dataHome}/cto claude-token-optimizer
-            fi
+              mkdir -p ${dataHome}/cto
+              if [[ ! -d ${dataHome}/cto/lib/node_modules/claude-token-optimizer ]]; then
+                ${nodejs}/bin/npm install -g --prefix ${dataHome}/cto claude-token-optimizer \
+            || echo "warning: npm install of claude-token-optimizer failed; keeping the previous install" >&2
+              fi
           '';
 
           # Install the Browserbase browse CLI globally
           "install-browse" = lib.hm.dag.entryAfter ["writeBoundary"] ''
-            mkdir -p ${dataHome}/browse
-            PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${dataHome}/browse browse@latest
+              mkdir -p ${dataHome}/browse
+              PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${dataHome}/browse browse@latest \
+            || echo "warning: npm install of browse@latest failed; keeping the previous install" >&2
           '';
 
           # Install the Freebuff coding agent CLI (npm-only, no nixpkgs package).
           "install-freebuff" = lib.hm.dag.entryAfter ["writeBoundary"] ''
-            mkdir -p ${freebuffPrefix}
-            PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${freebuffPrefix} freebuff@latest
+              mkdir -p ${freebuffPrefix}
+              PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${freebuffPrefix} freebuff@latest \
+            || echo "warning: npm install of freebuff@latest failed; keeping the previous install" >&2
           '';
 
           # Install the Alibaba Cloud Model Studio (Bailian) CLI, `bl`/`bailian` (npm-only,
           # no nixpkgs package). Skills are installed project-scope in the second-brain
           # vault (`bl skill add --scope project`, into `.agents/skills`), NOT user-level.
           "install-bailian-cli" = lib.hm.dag.entryAfter ["writeBoundary"] ''
-            mkdir -p ${bailianPrefix}
-            PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${bailianPrefix} bailian-cli@latest
+              mkdir -p ${bailianPrefix}
+              PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${bailianPrefix} bailian-cli@latest \
+            || echo "warning: npm install of bailian-cli@latest failed; keeping the previous install" >&2
           '';
         }
         # Install Playwright MCP and register it with Claude Code (user scope) as a
@@ -85,15 +89,16 @@ in
         # is mutable app state, so it's registered via the CLI rather than a managed file.
         // lib.optionalAttrs (host.kind == "darwin") {
           "install-playwright-mcp" = lib.hm.dag.entryAfter ["writeBoundary"] ''
-            mkdir -p ${dataHome}/playwright-mcp ${config.xdg.cacheHome}/playwright-claude
-            PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${dataHome}/playwright-mcp @playwright/mcp@latest
-            if [[ -x /opt/homebrew/bin/claude ]]; then
-              /opt/homebrew/bin/claude mcp remove -s user playwright >/dev/null 2>&1 || true
-              /opt/homebrew/bin/claude mcp add -s user playwright -- \
-                ${nodejs}/bin/node ${dataHome}/playwright-mcp/lib/node_modules/@playwright/mcp/cli.js \
-                --headless --browser chrome \
-                --user-data-dir ${config.xdg.cacheHome}/playwright-claude
-            fi
+              mkdir -p ${dataHome}/playwright-mcp ${config.xdg.cacheHome}/playwright-claude
+              PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${dataHome}/playwright-mcp @playwright/mcp@latest \
+            || echo "warning: npm install of @playwright/mcp@latest failed; keeping the previous install" >&2
+              if [[ -x /opt/homebrew/bin/claude ]]; then
+                /opt/homebrew/bin/claude mcp remove -s user playwright >/dev/null 2>&1 || true
+                /opt/homebrew/bin/claude mcp add -s user playwright -- \
+                  ${nodejs}/bin/node ${dataHome}/playwright-mcp/lib/node_modules/@playwright/mcp/cli.js \
+                  --headless --browser chrome \
+                  --user-data-dir ${config.xdg.cacheHome}/playwright-claude
+              fi
           '';
         });
     }

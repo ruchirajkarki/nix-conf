@@ -1,8 +1,11 @@
 {
   pkgs,
+  lib,
+  config,
   host,
   ...
 }: let
+  zsh = config.programs.zsh.package;
   cli = import ../lib/cli-packages.nix pkgs;
 in {
   # Standalone home-manager on an existing Linux OS (Ubuntu). macOS gets these
@@ -24,4 +27,15 @@ in {
     # (mesa + llvm, ~800 MB).
     gpu.enable = false;
   };
+
+  # Terminals that launch the distro's /usr/bin/zsh (instead of the login shell)
+  # can't load Nix-built zsh modules such as fzf-tab's: glibc mismatch
+  # ("GLIBC_ABI_DT_X86_64_PLT not found"). Hand interactive shells over to the
+  # Nix zsh before any plugin loads. Keeps login-ness; scripts and `zsh -c`
+  # are left alone.
+  programs.zsh.initContent = lib.mkOrder 100 ''
+    if [[ -o interactive && -z "''${ZSH_EXECUTION_STRING-}" && "$ZSH_VERSION" != "${zsh.version}" && -x ${zsh}/bin/zsh ]]; then
+      if [[ -o login ]]; then exec ${zsh}/bin/zsh -l; else exec ${zsh}/bin/zsh; fi
+    fi
+  '';
 }
