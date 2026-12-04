@@ -17,6 +17,7 @@ in {
 
   home.activation.install-t3 = lib.hm.dag.entryAfter ["writeBoundary"] ''
     mkdir -p ${t3Prefix}
-    PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${t3Prefix} t3@latest
+    PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${t3Prefix} t3@latest \
+      || echo "warning: npm install of t3@latest failed; keeping the previous install" >&2
   '';
 }
