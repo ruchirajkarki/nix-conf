@@ -13,10 +13,12 @@
   users.users.subash = {
     isNormalUser = true;
     uid = 1001;
+    group = "subash";
     home = "/home/subash";
     description = "Subash Karki";
     extraGroups = ["sudo" "users" "docker"];
     shell = pkgs.zsh;
     ignoreShellProgramCheck = true;
   };
+  users.groups.subash.gid = 1001;
 }
