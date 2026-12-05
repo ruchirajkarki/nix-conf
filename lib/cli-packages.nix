@@ -28,7 +28,7 @@ with pkgs; {
   # Interactive dev boxes.
   workstation = [
     codex # OpenAI Codex CLI (freebuff is npm-only, see home/node.nix)
-    uv # runs MCP servers via uvx (e.g. mcp-for-blender)
+    uv # runs MCP servers via uvx
   ];
 
   # Servers.

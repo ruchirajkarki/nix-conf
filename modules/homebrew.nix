@@ -52,11 +52,7 @@
       "xcodes-app"
 
       # media / animation
-      "blender@lts"
       "iina"
-
-      # music production
-      "fl-studio"
 
       # productivity
       "raycast"
