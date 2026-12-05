@@ -14,6 +14,7 @@ in {
     [
       pkgs.gnumake # drives this repo's Makefile; macOS ships its own
       pkgs.tailscale # CLI on the user PATH; the daemon is system/tailscale.nix
+      pkgs.ghostty.terminfo # xterm-ghostty entry for SSH sessions from Ghostty
     ]
     ++ cli.base
     ++ (
@@ -30,6 +31,18 @@ in {
     # (mesa + llvm, ~800 MB).
     gpu.enable = false;
   };
+
+  # Nix-built ncurses (and so the Nix zsh's line editor) only searches its own
+  # store path, not the distro's terminfo dirs. Without this, an SSH session
+  # from Ghostty (TERM=xterm-ghostty) gets no cursor capabilities and zle
+  # redraws garbage ("clear" echoes as "clearleeaar"). genericLinux only sets
+  # this for systemd user units, not shells.
+  home.sessionVariables.TERMINFO_DIRS = lib.concatStringsSep ":" [
+    "${config.home.profileDirectory}/share/terminfo"
+    "/etc/terminfo"
+    "/lib/terminfo"
+    "/usr/share/terminfo"
+  ];
 
   # Terminals that launch the distro's /usr/bin/zsh (instead of the login shell)
   # can't load Nix-built zsh modules such as fzf-tab's: glibc mismatch
