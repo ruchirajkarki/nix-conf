@@ -76,6 +76,11 @@
 
       controlcenter.BatteryShowPercentage = true;
 
+      # Menu bar clock: keep the date and 24-hour time, drop the seconds.
+      menuExtraClock = {
+        ShowSeconds = false;
+      };
+
       screencapture = {
         location = "~/Desktop";
         type = "png";
