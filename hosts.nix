@@ -42,12 +42,12 @@
     kind = "home";
     system = "x86_64-linux";
     hostname = "gorkha";
-    username = "root";
+    username = "subash";
     useremail = "ruchirajkarki@gmail.com";
     gitName = "ruchirajkarki";
     gitEmail = "ruchirajkarki@gmail.com";
     profile = "server";
-    vaultPath = "/root/second-brain";
+    vaultPath = "/home/subash/second-brain";
     wsl = false;
   };
 

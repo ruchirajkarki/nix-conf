@@ -1,15 +1,21 @@
 {pkgs, ...}: {
-  # system-manager (via userborn) owns root's /etc/passwd entry on hosts whose
-  # only login user is root, e.g. gorkha. A manual `chsh` is rewritten back to
-  # system-manager's bash on the next `make system`, so declare the login shell
-  # here instead.
+  # system-manager (via userborn) owns /etc/passwd entries for users it
+  # declares, so a manual `chsh` is rewritten on the next `make system`.
+  # Declare the login shell here instead. Root is intentionally left on the
+  # distro default shell; the interactive user on gorkha is `subash`
+  # (moved off root 2026-12-05).
   #
   # pkgs.zsh is the same derivation home-manager builds, so the Linux zsh
   # guard in home/linux.nix sees a matching $ZSH_VERSION and does not exec into
   # a second zsh. The NixOS users module asserts programs.zsh.enable when the
   # shell is set to a shell package, which system-manager does not provide, so
   # skip that check; home-manager already owns ZDOTDIR and the zsh config.
-  users.users.root = {
+  users.users.subash = {
+    isNormalUser = true;
+    uid = 1001;
+    home = "/home/subash";
+    description = "Subash Karki";
+    extraGroups = ["sudo" "users" "docker"];
     shell = pkgs.zsh;
     ignoreShellProgramCheck = true;
   };
