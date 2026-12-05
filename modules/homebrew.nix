@@ -43,6 +43,11 @@
       # dev
       "ghostty"
       "visual-studio-code"
+      # Cursor comes from nixpkgs (code-cursor, modules/packages.nix): the Homebrew
+      # cask was renamed to grok-build-app (Grok Build.app) on 2026-12-05.
+      # Docker Desktop GUI (Mercor Dawn task 001 uses it as a supporting app).
+      # The CLI still comes from nixpkgs; colima stays available as the lean engine.
+      "docker-desktop"
       "claude"
       "claude-code@latest"
       # T3 Code desktop (nightly channel, matches the app the owner runs).

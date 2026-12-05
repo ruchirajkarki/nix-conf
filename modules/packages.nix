@@ -14,6 +14,10 @@ in {
       docker-compose
       docker-buildx
 
+      # editor - Cursor under its own name. Homebrew renamed the cask to
+      # grok-build-app, so it comes from nixpkgs (lands in /Applications/Nix Apps).
+      code-cursor
+
       # android - adb, fastboot
       android-tools
 
