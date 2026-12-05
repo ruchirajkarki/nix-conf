@@ -77,6 +77,9 @@ in {
       pkgs.iptables
       pkgs.iproute2
       pkgs.kmod
+      # Ubuntu enables AppArmor; dockerd loads its docker-default profile on
+      # start and every `docker run` fails without the parser on PATH.
+      pkgs.apparmor-parser
       pkgs.procps
       pkgs.util-linux
       pkgs.xz

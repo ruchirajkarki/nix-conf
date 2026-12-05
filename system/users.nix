@@ -3,7 +3,8 @@
   # declares, so a manual `chsh` is rewritten on the next `make system`.
   # Declare the login shell here instead. Root is intentionally left on the
   # distro default shell; the interactive user on gorkha is `subash`
-  # (moved off root 2026-12-05).
+  # (moved off root 2026-12-05). uid/gid are not pinned: subash is 1001 on
+  # gorkha and 1000 on ktm, and userborn keeps an existing user's ids.
   #
   # pkgs.zsh is the same derivation home-manager builds, so the Linux zsh
   # guard in home/linux.nix sees a matching $ZSH_VERSION and does not exec into
@@ -12,7 +13,6 @@
   # skip that check; home-manager already owns ZDOTDIR and the zsh config.
   users.users.subash = {
     isNormalUser = true;
-    uid = 1001;
     group = "subash";
     home = "/home/subash";
     description = "Subash Karki";
@@ -20,5 +20,5 @@
     shell = pkgs.zsh;
     ignoreShellProgramCheck = true;
   };
-  users.groups.subash.gid = 1001;
+  users.groups.subash = {};
 }
