@@ -4,11 +4,13 @@
 #
 # kind:
 #   darwin - full nix-darwin system + home-manager (macOS)
-#   home   - standalone home-manager on an existing Linux OS (Ubuntu); the OS
-#            itself (apt, Docker, UFW, Tailscale, sshd) stays outside Nix.
+#   home   - standalone home-manager on an existing Linux OS (Ubuntu), plus
+#            system-manager for root daemons (Tailscale; Docker on servers).
+#            apt, UFW and sshd stay outside Nix.
 # profile:
 #   workstation - interactive dev box: agent CLIs, npm-installed tools
-#   server      - lean: shell + core CLI tools only
+#   server      - lean: shell + core CLI tools, plus Docker Engine and pm2
+#                 (system/docker.nix, home/pm2.nix) when not WSL
 {
   mac-personal = {
     kind = "darwin";

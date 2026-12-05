@@ -73,6 +73,8 @@
         inherit (host) username useremail hostname;
       };
 
+    isVps = host: host.kind == "home" && host.profile == "server" && !host.wsl;
+
     mkDarwin = host: let
       specialArgs = argsFor host;
     in
@@ -117,13 +119,16 @@
             ./home
             ./home/linux.nix
           ]
-          ++ lib.optional host.wsl ./home/wsl.nix;
+          ++ lib.optional host.wsl ./home/wsl.nix
+          # VPS servers only: pm2 (home) and Docker Engine (system/docker.nix).
+          # macOS runs Docker through Colima instead.
+          ++ lib.optional (isVps host) ./home/pm2.nix;
       };
 
     mkSystem = host:
       system-manager.lib.makeSystemConfig {
         specialArgs = argsFor host;
-        modules = [./system];
+        modules = [./system] ++ lib.optional (isVps host) ./system/docker.nix;
       };
 
     darwinHosts = lib.filterAttrs (_: h: h.kind == "darwin") hosts;
