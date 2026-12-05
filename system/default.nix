@@ -5,6 +5,7 @@
   imports = [
     ./tailscale.nix
     ./sudo-path.nix
+    ./users.nix
   ];
 
   nixpkgs.hostPlatform = host.system;
