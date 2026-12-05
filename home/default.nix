@@ -18,6 +18,7 @@
     ./ntl-acp.nix
     ./second-brain.nix
     ./t3.nix
+    ./claude.nix
   ];
 
   home = {
