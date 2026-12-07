@@ -11,6 +11,9 @@
 #   workstation - interactive dev box: agent CLIs, npm-installed tools
 #   server      - lean: shell + core CLI tools, plus Docker Engine and pm2
 #                 (system/docker.nix, home/pm2.nix) when not WSL
+# dockerEngine (optional, default false): Docker Engine (system/docker.nix) plus
+#   Portainer (system/portainer.nix) on a non-server host; work-pc-wsl uses it
+#   instead of Docker Desktop's WSL integration.
 {
   mac-personal = {
     kind = "darwin";
@@ -37,6 +40,7 @@
     profile = "workstation";
     vaultPath = "/home/ruchirajkarki/second-brain";
     wsl = true;
+    dockerEngine = true;
   };
 
   # C-Servers Helsinki VPS, runs the Pasale production Docker stack.

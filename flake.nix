@@ -128,7 +128,10 @@
     mkSystem = host:
       system-manager.lib.makeSystemConfig {
         specialArgs = argsFor host;
-        modules = [./system] ++ lib.optional (isVps host) ./system/docker.nix;
+        modules =
+          [./system]
+          ++ lib.optional (isVps host || host.dockerEngine or false) ./system/docker.nix
+          ++ lib.optional (host.dockerEngine or false) ./system/portainer.nix;
       };
 
     darwinHosts = lib.filterAttrs (_: h: h.kind == "darwin") hosts;

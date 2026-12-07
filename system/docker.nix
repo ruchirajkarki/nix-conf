@@ -1,5 +1,6 @@
 {pkgs, ...}: let
-  # Docker Engine on the VPS servers (profile = "server"), modelled on the
+  # Docker Engine on the VPS servers (profile = "server") and on hosts with
+  # `dockerEngine = true` (work-pc-wsl, see portainer.nix), modelled on the
   # NixOS virtualisation.docker module (system-manager has no docker module).
   # macOS uses Colima instead (home/colima.nix + modules/packages.nix).
   #
