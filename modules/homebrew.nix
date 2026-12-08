@@ -38,11 +38,10 @@
     casks = [
       # browsers
       "firefox"
-      "google-chrome"
 
       # dev
       "ghostty"
-      "visual-studio-code"
+      # "visual-studio-code"  # disabled 2026-12-08 to save space
       # Cursor comes from nixpkgs (code-cursor, modules/packages.nix): the Homebrew
       # cask was renamed to grok-build-app (Grok Build.app) on 2026-12-05.
       # Docker Desktop GUI (Mercor Dawn task 001 uses it as a supporting app).

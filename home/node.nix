@@ -85,18 +85,20 @@ in
           '';
         }
         # Install Playwright MCP and register it with Claude Code (user scope) as a
-        # headless browser driving the Homebrew Google Chrome (macOS only). ~/.claude.json
+        # headless browser driving Playwright's bundled Chromium (macOS only). ~/.claude.json
         # is mutable app state, so it's registered via the CLI rather than a managed file.
         // lib.optionalAttrs (host.kind == "darwin") {
           "install-playwright-mcp" = lib.hm.dag.entryAfter ["writeBoundary"] ''
               mkdir -p ${dataHome}/playwright-mcp ${config.xdg.cacheHome}/playwright-claude
               PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${dataHome}/playwright-mcp @playwright/mcp@latest \
             || echo "warning: npm install of @playwright/mcp@latest failed; keeping the previous install" >&2
+              PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/node ${dataHome}/playwright-mcp/lib/node_modules/@playwright/mcp/node_modules/playwright/cli.js install chromium \
+            || echo "warning: playwright chromium install failed" >&2
               if [[ -x /opt/homebrew/bin/claude ]]; then
                 /opt/homebrew/bin/claude mcp remove -s user playwright >/dev/null 2>&1 || true
                 /opt/homebrew/bin/claude mcp add -s user playwright -- \
                   ${nodejs}/bin/node ${dataHome}/playwright-mcp/lib/node_modules/@playwright/mcp/cli.js \
-                  --headless --browser chrome \
+                  --headless --browser chromium \
                   --user-data-dir ${config.xdg.cacheHome}/playwright-claude
               fi
           '';
