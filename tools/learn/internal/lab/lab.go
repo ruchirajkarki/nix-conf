@@ -189,27 +189,40 @@ func (in *Instance) Solve() (string, error) {
 }
 
 func (in *Instance) env() []string {
-	env := append(os.Environ(),
+	var baseEnv []string
+	usesFloci := false
+	for _, r := range in.Challenge.Requires {
+		if r == "floci" {
+			usesFloci = true
+			break
+		}
+	}
+	for _, kv := range os.Environ() {
+		if usesFloci && strings.HasPrefix(kv, "AWS_PROFILE=") {
+			// awscli2 treats AWS_PROFILE="" as a literal empty profile name,
+			// so unset it instead of setting it to empty.
+			continue
+		}
+		baseEnv = append(baseEnv, kv)
+	}
+	env := append(baseEnv,
 		"LAB_ROOT="+in.BaseDir,
 		"LAB_WORKDIR="+in.WorkDir,
 		"LAB_LIB="+in.Challenge.Lib,
 		"LAB_ID="+in.Challenge.ID,
 		"LAB_PREFIX="+in.Prefix,
 	)
-	for _, r := range in.Challenge.Requires {
-		if r == "floci" {
-			// Point the AWS CLI/SDKs (and tofu's aws provider) at floci, so the
-			// learner types plain `aws ...` and can never touch a real account.
-			env = append(env,
-				"AWS_ENDPOINT_URL="+FlociEndpoint(),
-				"AWS_ACCESS_KEY_ID=test",
-				"AWS_SECRET_ACCESS_KEY=test",
-				"AWS_DEFAULT_REGION=us-east-1",
-				"AWS_REGION=us-east-1",
-				"AWS_PAGER=",
-				"AWS_PROFILE=",
-			)
-		}
+	if usesFloci {
+		// Point the AWS CLI/SDKs (and tofu's aws provider) at floci, so the
+		// learner types plain `aws ...` and can never touch a real account.
+		env = append(env,
+			"AWS_ENDPOINT_URL="+FlociEndpoint(),
+			"AWS_ACCESS_KEY_ID=test",
+			"AWS_SECRET_ACCESS_KEY=test",
+			"AWS_DEFAULT_REGION=us-east-1",
+			"AWS_REGION=us-east-1",
+			"AWS_PAGER=",
+		)
 	}
 	return env
 }
