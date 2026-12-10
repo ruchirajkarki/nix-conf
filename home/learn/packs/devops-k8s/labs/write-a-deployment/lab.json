@@ -1,0 +1,13 @@
+{
+  "title": "Write a Deployment",
+  "difficulty": "Beginner",
+  "category": "Workloads",
+  "goal": "Write work/deployment.yaml: a Deployment named web with 3 replicas running nginx:1.27-alpine (container name web, containerPort 80). Pods are labelled app: web (and the selector matches). Give the container requests cpu 100m / memory 64Mi, a memory limit of 128Mi, and a readiness probe doing an HTTP GET of / on port 80.",
+  "hints": [
+    "start from: kubectl create deployment web --image=nginx:1.27-alpine --replicas=3 --dry-run=client -o yaml > deployment.yaml",
+    "add resources: and readinessProbe: under the container",
+    "learn devops-k8s read 3"
+  ],
+  "order": 1,
+  "workdir": "work"
+}

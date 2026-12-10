@@ -1,0 +1,13 @@
+{
+  "title": "Harden sshd_config Idempotently",
+  "difficulty": "Intermediate",
+  "category": "Modules",
+  "goal": "work/sshd_config is a copy of a server's SSH config. Write work/site.yml using ansible.builtin.lineinfile so it ends up with `PasswordAuthentication no` and `PermitRootLogin no` (replacing any existing, possibly commented-out, lines for those settings) without touching other lines. A second run must report changed=0.",
+  "hints": [
+    "lineinfile: path, regexp: '^#?PasswordAuthentication', line: 'PasswordAuthentication no'",
+    "use loop: to do both settings in one task",
+    "run it twice"
+  ],
+  "order": 4,
+  "workdir": "work"
+}

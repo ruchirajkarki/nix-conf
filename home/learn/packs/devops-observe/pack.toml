@@ -1,0 +1,280 @@
+track = "devops"
+stage = 10
+title = "Observability: metrics, logs, traces"
+description = "Know what your systems are doing: metric types and labels, PromQL, recording and alerting rules (tested with promtool), structured logs, tracing with OpenTelemetry, and alerts worth waking up for."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "promql"
+label = "PromQL"
+
+[[layers]]
+id = "config"
+label = "Rule"
+
+[[layers]]
+id = "cmd"
+label = "Command"
+
+[[items]]
+id = "concept:monitoring-vs-obs"
+command = "Monitoring vs observability"
+expansion = "monitoring: known questions on dashboards and alerts. observability: ask new questions from rich telemetry"
+layer = "concept"
+category = "Concepts"
+summary = "The difference between watching for known failures and investigating unknown ones"
+when_to_use = "Choosing what to instrument: enough detail to debug things you didn't predict."
+example = "alert: error rate > 5% (monitoring); why only for tenant 42 on v1.8? (observability)"
+
+[[items]]
+id = "concept:three-pillars"
+command = "Metrics / logs / traces"
+expansion = "metrics: cheap numbers over time. logs: detailed events. traces: one request's path across services"
+layer = "concept"
+category = "Concepts"
+summary = "The three main kinds of telemetry"
+when_to_use = "Metrics tell you THAT something is wrong; logs and traces tell you WHY."
+example = "dashboard spike -> trace the slow request -> read its logs"
+
+[[items]]
+id = "concept:counter"
+command = "Counter"
+expansion = "only goes up (resets on restart); query with rate()"
+layer = "concept"
+category = "Metrics"
+summary = "Metric type for totals"
+when_to_use = "Requests served, errors, bytes sent."
+example = "http_requests_total"
+
+[[items]]
+id = "concept:gauge"
+command = "Gauge"
+expansion = "goes up and down; read directly"
+layer = "concept"
+category = "Metrics"
+summary = "Metric type for current values"
+when_to_use = "Memory in use, queue length, temperature."
+example = "node_memory_MemAvailable_bytes"
+
+[[items]]
+id = "concept:histogram"
+command = "Histogram"
+expansion = "counts observations into buckets (_bucket{le=...}, _sum, _count); quantiles computed at query time"
+layer = "concept"
+category = "Metrics"
+summary = "Metric type for distributions like latency"
+when_to_use = "Request durations; aggregate across instances, unlike summaries."
+example = "http_request_duration_seconds_bucket{le=\"0.5\"}"
+
+[[items]]
+id = "concept:labels-cardinality"
+command = "Labels & cardinality"
+expansion = "each unique label combination is a separate time series; unbounded labels (user_id, URL) explode memory"
+layer = "concept"
+category = "Metrics"
+summary = "Why label choice matters"
+when_to_use = "Use status, method, route; never user IDs, emails or raw URLs."
+example = "http_requests_total{method=\"GET\",status=\"500\"}"
+
+[[items]]
+id = "concept:pull-scrape"
+command = "Pull model / scrape"
+expansion = "Prometheus fetches /metrics from targets every interval"
+layer = "concept"
+category = "Prometheus"
+summary = "How Prometheus collects metrics"
+when_to_use = "Apps expose /metrics; exporters (node_exporter) do it for systems."
+example = "scrape_interval: 15s"
+
+[[items]]
+id = "concept:exporter"
+command = "Exporter"
+expansion = "program that exposes metrics for something that doesn't natively (node_exporter, postgres_exporter)"
+layer = "concept"
+category = "Prometheus"
+summary = "Get metrics from systems you don't control"
+when_to_use = "Host CPU/disk/memory via node_exporter on :9100."
+example = "curl localhost:9100/metrics"
+
+[[items]]
+id = "promql:rate"
+command = "rate(counter[5m])"
+expansion = "per-second average increase of a counter over the last 5 minutes (handles resets)"
+layer = "promql"
+category = "PromQL"
+summary = "Turn an ever-growing counter into a rate"
+when_to_use = "Requests per second, errors per second."
+example = "rate(http_requests_total[5m])"
+
+[[items]]
+id = "promql:sum-by"
+command = "sum by (status) (...)"
+expansion = "aggregate series, keeping only the listed labels"
+layer = "promql"
+category = "PromQL"
+summary = "Aggregate across instances while keeping chosen labels"
+when_to_use = "Total RPS per status code across all pods."
+example = "sum by (status) (rate(http_requests_total[5m]))"
+
+[[items]]
+id = "promql:ratio"
+command = "errors / total"
+expansion = "divide two aggregated rates to get an error ratio"
+layer = "promql"
+category = "PromQL"
+summary = "Compute an error rate"
+when_to_use = "SLIs and alert conditions."
+example = "sum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m]))"
+
+[[items]]
+id = "promql:hq"
+command = "histogram_quantile(0.95, sum by (le) (rate(x_bucket[5m])))"
+expansion = "estimate the 95th percentile from histogram buckets"
+layer = "promql"
+category = "PromQL"
+summary = "Latency percentiles from a histogram"
+when_to_use = "p95/p99 latency panels and SLOs. Keep `le` in the aggregation!"
+example = "histogram_quantile(0.99, sum by (le, route) (rate(http_request_duration_seconds_bucket[5m])))"
+
+[[items]]
+id = "promql:selector"
+command = "metric{label=\"v\", status=~\"5..\"}"
+expansion = "select series by label: = exact, != not, =~ regex, !~ not regex"
+layer = "promql"
+category = "PromQL"
+summary = "Filter series by labels"
+when_to_use = "Only 5xx; only one service."
+example = "up{job=\"web\"} == 0"
+
+[[items]]
+id = "cfg:recording"
+command = "Recording rule"
+expansion = "precomputes an expensive query into a new series on a schedule"
+layer = "config"
+category = "Rules"
+summary = "Make dashboards and alerts fast and consistent"
+when_to_use = "Precompute p95 per job instead of recalculating on every refresh."
+example = "record: job:http_errors:ratio_rate5m"
+
+[[items]]
+id = "cfg:alert"
+command = "Alerting rule (expr / for / labels / annotations)"
+expansion = "fires when expr is true continuously for `for`; labels route it, annotations describe it"
+layer = "config"
+category = "Rules"
+summary = "Define when to alert"
+when_to_use = "for: 5m avoids paging on a single blip."
+example = "alert: HighErrorRate\\nexpr: ... > 0.05\\nfor: 5m"
+
+[[items]]
+id = "cmd:promtool"
+command = "promtool check rules / test rules"
+expansion = "validate rule files / unit-test rules against synthetic series"
+layer = "cmd"
+category = "Rules"
+summary = "Test alerts before they reach production"
+when_to_use = "In CI for every rules change."
+example = "promtool test rules tests.yml"
+
+[[items]]
+id = "concept:alertmanager"
+command = "Alertmanager"
+expansion = "receives alerts from Prometheus; groups, deduplicates, silences, routes them to Slack, email, PagerDuty"
+layer = "concept"
+category = "Alerting"
+summary = "Route and manage alert notifications"
+when_to_use = "On-call paging; silencing during maintenance."
+example = "route: { group_by: [alertname], receiver: oncall }"
+
+[[items]]
+id = "concept:symptom-alerts"
+command = "Alert on symptoms, not causes"
+expansion = "page when users are affected (errors, latency); show causes (CPU, disk) on dashboards"
+layer = "concept"
+category = "Alerting"
+summary = "What deserves a page"
+when_to_use = "Avoiding alert fatigue: high CPU with happy users is not an emergency."
+example = "page: error rate > 2% for 5m; ticket: disk 80% full"
+
+[[items]]
+id = "concept:golden-signals"
+command = "Four golden signals"
+expansion = "latency, traffic, errors, saturation (Google SRE)"
+layer = "concept"
+category = "Methods"
+summary = "What to measure for any user-facing service"
+when_to_use = "Your first dashboard for any service."
+example = "p95 latency, RPS, 5xx ratio, CPU/queue depth"
+
+[[items]]
+id = "concept:red"
+command = "RED method"
+expansion = "Rate, Errors, Duration for every service"
+layer = "concept"
+category = "Methods"
+summary = "A per-service checklist of metrics"
+when_to_use = "Request-driven services (APIs, web)."
+example = "rate(http_requests_total), errors, duration histogram"
+
+[[items]]
+id = "concept:use"
+command = "USE method"
+expansion = "Utilization, Saturation, Errors for every resource"
+layer = "concept"
+category = "Methods"
+summary = "A per-resource checklist"
+when_to_use = "Hosts, disks, network: CPU %, run queue, disk errors."
+example = "CPU util, load average, NIC errors"
+
+[[items]]
+id = "concept:structured-logs"
+command = "Structured logging"
+expansion = "log JSON objects with consistent fields (level, msg, service, trace_id) instead of free text"
+layer = "concept"
+category = "Logs"
+summary = "Make logs queryable"
+when_to_use = "Filtering by user, request or trace in Loki/Elastic; jq locally."
+example = "{\"level\":\"error\",\"msg\":\"payment failed\",\"order\":42}"
+
+[[items]]
+id = "concept:log-aggregation"
+command = "Log aggregation"
+expansion = "ship logs from every host/pod to one searchable store (Loki, Elasticsearch/OpenSearch)"
+layer = "concept"
+category = "Logs"
+summary = "Search all logs in one place"
+when_to_use = "After a pod dies its local logs are gone; central storage keeps them."
+example = "{app=\"web\"} |= \"error\"  (LogQL)"
+
+[[items]]
+id = "concept:tracing"
+command = "Distributed tracing"
+expansion = "a trace is a tree of spans (timed operations) linked by a trace ID propagated across services"
+layer = "concept"
+category = "Traces"
+summary = "Follow one request across many services"
+when_to_use = "Finding which of 8 services makes checkout slow."
+example = "traceparent: 00-<trace-id>-<span-id>-01"
+
+[[items]]
+id = "concept:otel"
+command = "OpenTelemetry"
+expansion = "vendor-neutral standard + SDKs + Collector for metrics, logs and traces"
+layer = "concept"
+category = "Traces"
+summary = "Instrument once, send anywhere"
+when_to_use = "Avoid lock-in to one APM vendor."
+example = "OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4317"
+
+[[items]]
+id = "concept:dashboards"
+command = "Grafana dashboards"
+expansion = "panels of queries over Prometheus, Loki, Tempo and more"
+layer = "concept"
+category = "Concepts"
+summary = "Visualise telemetry"
+when_to_use = "Golden-signal dashboard per service; link alerts to it."
+example = "panel: sum(rate(http_requests_total[5m])) by (status)"

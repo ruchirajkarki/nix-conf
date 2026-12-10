@@ -1,0 +1,17 @@
+{
+  "title": "Roll Back a Bad Release",
+  "difficulty": "Intermediate",
+  "category": "Workloads",
+  "goal": "In the namespace in work/NAMESPACE, Deployment web was healthy until someone rolled out a broken image. The rollout is stuck. Use the Deployment's history to roll back to the previous working version (don't delete or recreate the Deployment).",
+  "hints": [
+    "kubectl rollout status deployment/web -n $(cat NAMESPACE)",
+    "kubectl rollout history deployment/web -n $(cat NAMESPACE)",
+    "kubectl rollout undo deployment/web -n $(cat NAMESPACE)"
+  ],
+  "order": 6,
+  "workdir": "work",
+  "requires": [
+    "k8s",
+    "network"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "title": "A Kustomize Overlay for Prod",
+  "difficulty": "Intermediate",
+  "category": "Packaging",
+  "goal": "work/base/ is a working Kustomize base (Deployment web + Service web). Create work/overlays/prod/kustomization.yaml that uses the base and, for production: 4 replicas of web, the image nginx pinned to tag 1.27.3-alpine, a label env: prod on every object, and the name prefix prod-. Check with: kustomize build overlays/prod",
+  "hints": [
+    "resources:\\n  - ../../base",
+    "replicas:\\n  - name: web\\n    count: 4",
+    "images:\\n  - name: nginx\\n    newTag: 1.27.3-alpine",
+    "namePrefix: prod-\\nlabels:\\n  - pairs: { env: prod }"
+  ],
+  "order": 3,
+  "workdir": "work"
+}

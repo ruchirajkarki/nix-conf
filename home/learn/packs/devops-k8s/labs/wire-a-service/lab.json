@@ -1,0 +1,13 @@
+{
+  "title": "Wire Up a Service",
+  "difficulty": "Beginner",
+  "category": "Networking",
+  "goal": "work/app.yaml has a Deployment and a Service, but the Service would route to nothing: compare its selector and ports with the pods. Fix the Service (not the Deployment) so it selects the shop-web pods and sends port 80 to the container's port.",
+  "hints": [
+    "the Service selector must match the pod TEMPLATE labels",
+    "targetPort must be the containerPort (or its name)",
+    "kubectl get endpoints shows the result in a real cluster"
+  ],
+  "order": 2,
+  "workdir": "work"
+}

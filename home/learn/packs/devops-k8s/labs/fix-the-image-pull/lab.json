@@ -1,0 +1,18 @@
+{
+  "title": "Fix an ImagePullBackOff",
+  "difficulty": "Intermediate",
+  "category": "Debugging",
+  "goal": "In the namespace named in work/NAMESPACE, Deployment web never becomes ready. Find out why (kubectl get pods / describe), fix the Deployment so it runs nginx:1.27-alpine, and wait until both replicas are ready.",
+  "hints": [
+    "kubectl get pods -n $(cat NAMESPACE)",
+    "kubectl describe pod <name> -n $(cat NAMESPACE)  (read Events)",
+    "kubectl set image deployment/web web=nginx:1.27-alpine -n $(cat NAMESPACE)",
+    "kubectl rollout status deployment/web -n $(cat NAMESPACE)"
+  ],
+  "order": 5,
+  "workdir": "work",
+  "requires": [
+    "k8s",
+    "network"
+  ]
+}

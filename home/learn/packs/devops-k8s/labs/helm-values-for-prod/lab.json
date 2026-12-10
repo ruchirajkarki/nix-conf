@@ -1,0 +1,13 @@
+{
+  "title": "Helm Values for Prod",
+  "difficulty": "Intermediate",
+  "category": "Packaging",
+  "goal": "work/chart/ is a small Helm chart. Without editing the chart, write work/prod-values.yaml so that `helm template shop ./chart -f prod-values.yaml` renders 3 replicas, image nginx:1.27.3-alpine, and a Service of type ClusterIP on port 8080.",
+  "hints": [
+    "read chart/values.yaml for the keys",
+    "helm template shop ./chart -f prod-values.yaml | less",
+    "only override what differs"
+  ],
+  "order": 4,
+  "workdir": "work"
+}

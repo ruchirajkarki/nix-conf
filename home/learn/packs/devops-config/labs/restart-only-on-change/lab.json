@@ -1,0 +1,13 @@
+{
+  "title": "Restart Only on Change",
+  "difficulty": "Intermediate",
+  "category": "Playbooks",
+  "goal": "work/site.yml writes app.conf and then 'restarts' the app (appends a line to restarts.log) on EVERY run. Turn the restart into a handler notified by the config task, so the app restarts only when app.conf actually changed.",
+  "hints": [
+    "move the restart task under handlers:",
+    "add notify: Restart app to the copy task",
+    "test: rm -f restarts.log; run twice (1 line), then run with -e app_workers=8 (2 lines)"
+  ],
+  "order": 3,
+  "workdir": "work"
+}

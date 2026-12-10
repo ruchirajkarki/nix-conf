@@ -44,6 +44,8 @@
     devops-containers = import ./packs/devops-containers args;
     devops-ci = import ./packs/devops-ci args;
     devops-iac = import ./packs/devops-iac args;
+    devops-config = import ./packs/devops-config args;
+    devops-k8s = import ./packs/devops-k8s args;
   };
 
   # Build one pack directory and fail the build if `learn check` finds

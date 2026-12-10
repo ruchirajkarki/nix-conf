@@ -1,0 +1,353 @@
+track = "devops"
+stage = 9
+title = "Kubernetes"
+description = "Run containers at scale: pods, Deployments, Services and Ingress, config and secrets, probes and resources, rollouts, debugging broken pods, Helm and Kustomize."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "cmd"
+label = "Command"
+
+[[items]]
+id = "concept:why-k8s"
+command = "Why Kubernetes"
+expansion = "declare the apps you want; controllers keep reality matching: restart, reschedule, scale, roll out"
+layer = "concept"
+category = "Architecture"
+summary = "What Kubernetes does for you"
+when_to_use = "Many services on many machines with self-healing and zero-downtime rollouts."
+example = "desired: 3 replicas; a node dies; k8s starts 1 elsewhere"
+
+[[items]]
+id = "concept:control-plane"
+command = "Control plane vs nodes"
+expansion = "control plane: API server, etcd (state), scheduler, controllers. Nodes: kubelet runs pods via a container runtime"
+layer = "concept"
+category = "Architecture"
+summary = "The parts of a cluster"
+when_to_use = "Debugging: is the API reachable? are nodes Ready?"
+example = "kubectl get nodes"
+
+[[items]]
+id = "concept:reconcile"
+command = "Reconciliation loop"
+expansion = "controllers constantly compare desired state (spec) with actual (status) and act to close the gap"
+layer = "concept"
+category = "Architecture"
+summary = "The core pattern behind everything in Kubernetes"
+when_to_use = "Why deleting a pod of a Deployment just makes a new one."
+example = "kubectl delete pod web-abc  # a new one appears"
+
+[[items]]
+id = "concept:manifest"
+command = "Manifest"
+expansion = "YAML with apiVersion, kind, metadata, spec; applied with kubectl apply -f"
+layer = "concept"
+category = "Basics"
+summary = "How you declare Kubernetes objects"
+when_to_use = "Every object you create; keep them in Git."
+example = "apiVersion: apps/v1\\nkind: Deployment"
+
+[[items]]
+id = "concept:pod"
+command = "Pod"
+expansion = "smallest unit: one or more containers sharing a network namespace (one IP) and volumes; disposable"
+layer = "concept"
+category = "Workloads"
+summary = "What actually runs your containers"
+when_to_use = "Never create bare pods for apps: use a Deployment so they're replaced."
+example = "kubectl get pods -o wide"
+
+[[items]]
+id = "concept:deployment"
+command = "Deployment"
+expansion = "manages ReplicaSets to keep N identical pods and roll out new versions gradually"
+layer = "concept"
+category = "Workloads"
+summary = "Run a stateless app with replicas and rolling updates"
+when_to_use = "Web apps and APIs."
+example = "kubectl create deployment web --image=nginx:1.27-alpine --replicas=3"
+
+[[items]]
+id = "concept:statefulset"
+command = "StatefulSet"
+expansion = "pods with stable names (db-0, db-1) and their own persistent volumes, started in order"
+layer = "concept"
+category = "Workloads"
+summary = "Run stateful apps that need identity and storage"
+when_to_use = "Databases, Kafka, anything clustered with stable members."
+example = "db-0 always gets the PVC data-db-0"
+
+[[items]]
+id = "concept:daemonset"
+command = "DaemonSet"
+expansion = "one pod on every (matching) node"
+layer = "concept"
+category = "Workloads"
+summary = "Run an agent on every node"
+when_to_use = "Log shippers, node exporters, CNI plugins."
+example = "node-exporter on all nodes"
+
+[[items]]
+id = "concept:job"
+command = "Job / CronJob"
+expansion = "run pods to completion / on a schedule"
+layer = "concept"
+category = "Workloads"
+summary = "Batch and scheduled work"
+when_to_use = "Migrations, nightly reports, backups."
+example = "schedule: \"30 2 * * *\""
+
+[[items]]
+id = "concept:labels"
+command = "Labels & selectors"
+expansion = "key/value tags on objects; selectors pick objects by label (Services and Deployments use them)"
+layer = "concept"
+category = "Basics"
+summary = "How Kubernetes objects find each other"
+when_to_use = "A Service routes to pods whose labels match its selector."
+example = "kubectl get pods -l app=web"
+
+[[items]]
+id = "concept:namespace"
+command = "Namespace"
+expansion = "a virtual cluster inside the cluster for names, quotas and RBAC"
+layer = "concept"
+category = "Basics"
+summary = "Separate teams, apps or environments"
+when_to_use = "staging and prod namespaces in one cluster."
+example = "kubectl get pods -n shop"
+
+[[items]]
+id = "concept:service"
+command = "Service"
+expansion = "stable virtual IP + DNS name (web.shop.svc) load-balancing to pods matching a selector"
+layer = "concept"
+category = "Networking"
+summary = "Give a changing set of pods one stable address"
+when_to_use = "Pods come and go with new IPs; clients talk to the Service."
+example = "kubectl expose deployment web --port 80"
+
+[[items]]
+id = "concept:service-types"
+command = "ClusterIP / NodePort / LoadBalancer"
+expansion = "in-cluster only / a port on every node / an external cloud load balancer"
+layer = "concept"
+category = "Networking"
+summary = "The Service types and when to use them"
+when_to_use = "ClusterIP for internal; LoadBalancer or Ingress for public traffic."
+example = "type: LoadBalancer"
+
+[[items]]
+id = "concept:ingress"
+command = "Ingress"
+expansion = "HTTP routing rules (host/path -> Service), implemented by an ingress controller (nginx, Traefik)"
+layer = "concept"
+category = "Networking"
+summary = "Expose several HTTP services through one entry point"
+when_to_use = "shop.example.com/api -> api svc, / -> web svc; TLS here."
+example = "kubectl get ingress"
+
+[[items]]
+id = "concept:configmap"
+command = "ConfigMap"
+expansion = "non-secret config as key/values, injected as env vars or mounted files"
+layer = "concept"
+category = "Configuration"
+summary = "Keep config out of the image"
+when_to_use = "Same image in staging and prod with different settings."
+example = "envFrom: [{ configMapRef: { name: web-config } }]"
+
+[[items]]
+id = "concept:secret"
+command = "Secret"
+expansion = "like a ConfigMap for sensitive values; base64-encoded, NOT encrypted by default"
+layer = "concept"
+category = "Configuration"
+summary = "Pass passwords and tokens to pods"
+when_to_use = "DB passwords; enable encryption at rest and use sops/ESO (stage 11)."
+example = "kubectl create secret generic db --from-literal=password=..."
+
+[[items]]
+id = "concept:probes"
+command = "liveness / readiness / startup probes"
+expansion = "readiness: send traffic? liveness: restart it? startup: give slow apps time first"
+layer = "concept"
+category = "Health"
+summary = "Tell Kubernetes when a container is ready or stuck"
+when_to_use = "Readiness stops traffic to pods still starting; liveness restarts deadlocked ones."
+example = "readinessProbe: { httpGet: { path: /health, port: 8080 } }"
+caution = "A liveness probe that checks dependencies (DB) can restart every pod during a DB blip."
+
+[[items]]
+id = "concept:resources"
+command = "requests & limits"
+expansion = "requests: what the scheduler reserves. limits: the cap (CPU throttled, memory over limit = OOMKilled)"
+layer = "concept"
+category = "Health"
+summary = "Size containers so scheduling and isolation work"
+when_to_use = "Every production container should set them."
+example = "resources: { requests: { cpu: 100m, memory: 64Mi }, limits: { memory: 128Mi } }"
+
+[[items]]
+id = "concept:hpa"
+command = "HorizontalPodAutoscaler"
+expansion = "scale a Deployment's replicas between min and max based on CPU or custom metrics"
+layer = "concept"
+category = "Scaling"
+summary = "Scale pods automatically with load"
+when_to_use = "Traffic peaks; needs requests set and metrics-server."
+example = "kubectl autoscale deployment web --min 2 --max 10 --cpu-percent 70"
+
+[[items]]
+id = "concept:rollout"
+command = "Rolling update & rollback"
+expansion = "new ReplicaSet scales up while the old scales down (maxSurge/maxUnavailable); undo goes back"
+layer = "concept"
+category = "Workloads"
+summary = "How Deployments update without downtime"
+when_to_use = "Bad release: kubectl rollout undo."
+example = "kubectl rollout status deploy/web; kubectl rollout undo deploy/web"
+
+[[items]]
+id = "concept:pv-pvc"
+command = "PersistentVolume / Claim"
+expansion = "PVC: a pod's request for storage; bound to a PV, often created by a StorageClass"
+layer = "concept"
+category = "Storage"
+summary = "Durable storage for pods"
+when_to_use = "Databases and uploads that must survive pod restarts."
+example = "volumeClaimTemplates in a StatefulSet"
+
+[[items]]
+id = "concept:rbac"
+command = "RBAC"
+expansion = "Role/ClusterRole (allowed verbs on resources) bound to users or ServiceAccounts with RoleBindings"
+layer = "concept"
+category = "Security"
+summary = "Control who can do what in the cluster"
+when_to_use = "CI gets deploy rights in one namespace only."
+example = "kubectl auth can-i create deployments -n shop --as system:serviceaccount:shop:ci"
+
+[[items]]
+id = "cmd:get"
+command = "kubectl get <kind> [-o wide|yaml] [-A]"
+expansion = "list objects; -A all namespaces; -o yaml full object"
+layer = "cmd"
+category = "kubectl"
+summary = "See what exists"
+when_to_use = "First look at anything."
+example = "kubectl get pods,svc -n shop"
+
+[[items]]
+id = "cmd:describe"
+command = "kubectl describe <kind> <name>"
+expansion = "detailed state plus recent Events (scheduling, pulls, probe failures)"
+layer = "cmd"
+category = "Debugging"
+summary = "Find out why something isn't working"
+when_to_use = "Pending, ImagePullBackOff, CrashLoopBackOff: read the Events at the bottom."
+example = "kubectl describe pod web-7d9f-abc"
+
+[[items]]
+id = "cmd:logs"
+command = "kubectl logs <pod> [-f] [--previous] [-c container]"
+expansion = "container output; --previous shows the crashed instance"
+layer = "cmd"
+category = "Debugging"
+summary = "Read what the app printed"
+when_to_use = "CrashLoopBackOff: --previous shows the last crash."
+example = "kubectl logs deploy/web --previous"
+
+[[items]]
+id = "cmd:exec"
+command = "kubectl exec -it <pod> -- sh"
+expansion = "run a command in a running container"
+layer = "cmd"
+category = "Debugging"
+summary = "Look around inside a pod"
+when_to_use = "Checking DNS, env, files from the pod's view."
+example = "kubectl exec -it web-abc -- wget -qO- http://api"
+
+[[items]]
+id = "cmd:apply"
+command = "kubectl apply -f <file|dir>"
+expansion = "create or update objects to match the manifests (declarative)"
+layer = "cmd"
+category = "kubectl"
+summary = "Apply manifests"
+when_to_use = "The normal way to change a cluster (or let GitOps do it)."
+example = "kubectl apply -f k8s/"
+
+[[items]]
+id = "cmd:port-forward"
+command = "kubectl port-forward svc/web 8080:80"
+expansion = "tunnel a local port to a Service or pod"
+layer = "cmd"
+category = "Debugging"
+summary = "Reach something in the cluster from your laptop"
+when_to_use = "Testing a service with no ingress yet."
+example = "kubectl port-forward -n shop svc/web 8080:80"
+
+[[items]]
+id = "cmd:events"
+command = "kubectl get events --sort-by=.lastTimestamp"
+expansion = "recent cluster events in a namespace"
+layer = "cmd"
+category = "Debugging"
+summary = "See what the cluster has been doing"
+when_to_use = "Scheduling failures, OOM kills, probe failures across all pods."
+example = "kubectl get events -n shop --sort-by=.lastTimestamp | tail"
+
+[[items]]
+id = "concept:pod-states"
+command = "Pending / ImagePullBackOff / CrashLoopBackOff / OOMKilled"
+expansion = "no node fits (resources) / can't pull image (name, tag, auth) / starts then exits repeatedly / exceeded memory limit"
+layer = "concept"
+category = "Debugging"
+summary = "The common broken pod states and their usual causes"
+when_to_use = "Reading kubectl get pods output during an incident."
+example = "describe for Pending/ImagePull; logs --previous for CrashLoop"
+
+[[items]]
+id = "cmd:helm"
+command = "helm install/upgrade <release> <chart> -f values.yaml"
+expansion = "package manager: templated manifests (charts) configured with values"
+layer = "cmd"
+category = "Packaging"
+summary = "Install and configure apps from charts"
+when_to_use = "Installing ingress-nginx, Prometheus, Argo CD; packaging your own app."
+example = "helm upgrade --install shop ./chart -f prod-values.yaml"
+
+[[items]]
+id = "cmd:helm-template"
+command = "helm template <release> <chart> -f values.yaml"
+expansion = "render a chart to plain YAML without installing"
+layer = "cmd"
+category = "Packaging"
+summary = "See exactly what a chart will create"
+when_to_use = "Reviewing chart output in PRs or feeding GitOps."
+example = "helm template shop ./chart | less"
+
+[[items]]
+id = "cmd:kustomize"
+command = "kustomize build overlays/prod (kubectl apply -k)"
+expansion = "patch a base set of manifests per environment without templates"
+layer = "cmd"
+category = "Packaging"
+summary = "Per-environment variations of the same manifests"
+when_to_use = "prod = base + more replicas + prod labels + pinned image."
+example = "kubectl apply -k overlays/prod"
+
+[[items]]
+id = "cmd:kind"
+command = "kind create cluster --name learn"
+expansion = "a local Kubernetes cluster running in Docker containers"
+layer = "cmd"
+category = "kubectl"
+summary = "Get a disposable cluster on your machine"
+when_to_use = "Labs, testing manifests and charts locally."
+example = "kind create cluster --name learn; kind delete cluster --name learn"

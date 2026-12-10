@@ -1,0 +1,13 @@
+{
+  "title": "Template a Config",
+  "difficulty": "Intermediate",
+  "category": "Templates",
+  "goal": "work/site.yml renders templates/upstream.conf.j2 into upstream.conf using the variables in vars.yml. Write the template so the output is an nginx upstream block named app with one `  server <ip>:<port>;` line per backend, e.g.\\nupstream app {\\n  server 10.0.1.11:8080;\\n  server 10.0.1.12:8080;\\n}",
+  "hints": [
+    "{% for b in backends %}...{% endfor %}",
+    "{{ b }}:{{ app_port }}",
+    "ansible-playbook site.yml && cat upstream.conf"
+  ],
+  "order": 2,
+  "workdir": "work"
+}

@@ -1,0 +1,276 @@
+track = "devops"
+stage = 8
+title = "Configuration management: Ansible"
+description = "Configure servers declaratively over SSH: inventories, idempotent playbooks, templates, handlers, variables, roles and encrypted secrets."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "module"
+label = "Module"
+
+[[layers]]
+id = "cmd"
+label = "Command"
+
+[[items]]
+id = "concept:config-mgmt"
+command = "Configuration management"
+expansion = "keeping software, files, users and services on servers in a declared state"
+layer = "concept"
+category = "Concepts"
+summary = "What tools like Ansible, Puppet, Chef and Salt do"
+when_to_use = "Setting up 10 servers identically, and keeping them that way."
+example = "install nginx, write its config, ensure it runs"
+
+[[items]]
+id = "concept:agentless"
+command = "Agentless (SSH push)"
+expansion = "Ansible connects over SSH and runs Python modules; nothing to install on targets"
+layer = "concept"
+category = "Concepts"
+summary = "How Ansible reaches servers"
+when_to_use = "Any Linux box with SSH and Python is manageable immediately."
+example = "ansible web -m ping"
+
+[[items]]
+id = "concept:inventory"
+command = "Inventory"
+expansion = "list of hosts and groups (INI or YAML), with per-host/group variables"
+layer = "concept"
+category = "Inventory"
+summary = "Tell Ansible which machines exist and how they're grouped"
+when_to_use = "Targeting 'web' vs 'db' servers."
+example = "[web]\\ngorkha ansible_user=subash"
+
+[[items]]
+id = "cmd:adhoc"
+command = "ansible <pattern> -m <module> -a '<args>'"
+expansion = "run one module on hosts without a playbook"
+layer = "cmd"
+category = "Commands"
+summary = "Run a quick one-off task on many hosts"
+when_to_use = "Checking uptime everywhere, restarting a service once."
+example = "ansible all -m ping; ansible web -a uptime"
+
+[[items]]
+id = "cmd:playbook"
+command = "ansible-playbook -i inventory site.yml"
+expansion = "run a playbook against an inventory"
+layer = "cmd"
+category = "Commands"
+summary = "Apply a playbook"
+when_to_use = "Every configuration run."
+example = "ansible-playbook -i inventory.ini site.yml --limit web"
+
+[[items]]
+id = "concept:playbook"
+command = "Playbook"
+expansion = "YAML list of plays; each play maps a group of hosts to a list of tasks"
+layer = "concept"
+category = "Playbooks"
+summary = "The file that describes desired state"
+when_to_use = "Version-controlled server setup."
+example = "- hosts: web\\n  become: true\\n  tasks: [...]"
+
+[[items]]
+id = "concept:task-module"
+command = "Task / module"
+expansion = "a task calls one module (copy, apt, service...) with arguments; modules are idempotent"
+layer = "concept"
+category = "Playbooks"
+summary = "The unit of work in Ansible"
+when_to_use = "Each step of server setup."
+example = "- name: Install nginx\\n  ansible.builtin.package: { name: nginx, state: present }"
+
+[[items]]
+id = "concept:idempotent-changed"
+command = "ok vs changed"
+expansion = "ok: already in the desired state, nothing done. changed: Ansible had to act"
+layer = "concept"
+category = "Playbooks"
+summary = "How Ansible reports idempotency"
+when_to_use = "A second run should report changed=0; if not, a task isn't idempotent."
+example = "PLAY RECAP ... ok=5 changed=0"
+
+[[items]]
+id = "mod:copy"
+command = "copy"
+expansion = "write a file from content or a local src to the target"
+layer = "module"
+category = "Modules"
+summary = "Put a static file on a host"
+when_to_use = "Config files that don't vary by host."
+example = "ansible.builtin.copy: { dest: /etc/motd, content: \"hi\\n\", mode: \"0644\" }"
+
+[[items]]
+id = "mod:template"
+command = "template"
+expansion = "render a Jinja2 .j2 template with variables and write it"
+layer = "module"
+category = "Modules"
+summary = "Generate a config file per host from variables"
+when_to_use = "nginx/app configs where ports, names or hosts differ."
+example = "ansible.builtin.template: { src: app.conf.j2, dest: /etc/app.conf }"
+
+[[items]]
+id = "mod:file"
+command = "file"
+expansion = "ensure a path is a directory, file, link or absent, with owner and mode"
+layer = "module"
+category = "Modules"
+summary = "Manage directories, permissions and symlinks"
+when_to_use = "Creating /srv/app with the right owner."
+example = "ansible.builtin.file: { path: /srv/app, state: directory, mode: \"0755\" }"
+
+[[items]]
+id = "mod:lineinfile"
+command = "lineinfile"
+expansion = "ensure one line is present (or absent) in a file, optionally replacing a matching regexp"
+layer = "module"
+category = "Modules"
+summary = "Change one setting in an existing file"
+when_to_use = "Tweaking sshd_config or sysctl.conf."
+example = "ansible.builtin.lineinfile: { path: /etc/ssh/sshd_config, regexp: '^PasswordAuthentication', line: 'PasswordAuthentication no' }"
+
+[[items]]
+id = "mod:package"
+command = "package / apt"
+expansion = "install or remove OS packages (state: present/absent/latest)"
+layer = "module"
+category = "Modules"
+summary = "Install software"
+when_to_use = "Baseline packages on every server."
+example = "ansible.builtin.apt: { name: [nginx, curl], update_cache: true }"
+
+[[items]]
+id = "mod:service"
+command = "service / systemd"
+expansion = "ensure a service is started/stopped/restarted and enabled at boot"
+layer = "module"
+category = "Modules"
+summary = "Manage services"
+when_to_use = "Ensure nginx runs and starts on boot."
+example = "ansible.builtin.service: { name: nginx, state: started, enabled: true }"
+
+[[items]]
+id = "mod:user"
+command = "user"
+expansion = "ensure a Unix user exists with groups, shell, and SSH keys (with authorized_key)"
+layer = "module"
+category = "Modules"
+summary = "Manage accounts"
+when_to_use = "Creating a deploy user on every server."
+example = "ansible.builtin.user: { name: deploy, groups: docker, append: true }"
+
+[[items]]
+id = "concept:handler"
+command = "Handler + notify"
+expansion = "a task that runs once at the end of the play, only if a task that notifies it changed"
+layer = "concept"
+category = "Playbooks"
+summary = "Restart a service only when its config actually changed"
+when_to_use = "Avoiding needless restarts on every run."
+example = "notify: restart nginx  ...  handlers: - name: restart nginx"
+
+[[items]]
+id = "concept:become"
+command = "become: true"
+expansion = "run tasks with privilege escalation (sudo) on the target"
+layer = "concept"
+category = "Playbooks"
+summary = "Run tasks as root"
+when_to_use = "Installing packages, writing /etc."
+example = "- hosts: all\\n  become: true"
+
+[[items]]
+id = "concept:vars"
+command = "vars / group_vars / host_vars"
+expansion = "variables at play level, per group (group_vars/web.yml) or per host"
+layer = "concept"
+category = "Variables"
+summary = "Give hosts and groups different values"
+when_to_use = "Different ports or versions per environment."
+example = "group_vars/web.yml: nginx_port: 8080"
+
+[[items]]
+id = "concept:precedence"
+command = "Variable precedence"
+expansion = "later/more specific wins: role defaults < inventory/group_vars < host_vars < play vars < -e extra vars"
+layer = "concept"
+category = "Variables"
+summary = "Which value wins when a variable is set in several places"
+when_to_use = "Debugging 'why is it using the wrong port?'. -e always wins."
+example = "ansible-playbook site.yml -e nginx_port=9090"
+
+[[items]]
+id = "concept:facts"
+command = "Facts"
+expansion = "variables Ansible gathers from each host (OS, IPs, memory) at the start of a play"
+layer = "concept"
+category = "Variables"
+summary = "Information about the target you can use in tasks"
+when_to_use = "Branching on OS family; templating the host's IP."
+example = "{{ ansible_facts['os_family'] }}"
+
+[[items]]
+id = "concept:jinja"
+command = "Jinja2 templating"
+expansion = "{{ var }}, {% for %}, {% if %} and filters like | default('x') in templates and YAML"
+layer = "concept"
+category = "Templates"
+summary = "How values are inserted into files and arguments"
+when_to_use = "Generating configs with loops over backends."
+example = "{% for b in backends %}server {{ b }};{% endfor %}"
+
+[[items]]
+id = "concept:when-loop"
+command = "when: / loop:"
+expansion = "run a task conditionally / once per list item"
+layer = "concept"
+category = "Playbooks"
+summary = "Conditionals and loops in tasks"
+when_to_use = "Only on Debian; create several users."
+example = "when: ansible_facts['os_family'] == 'Debian'"
+
+[[items]]
+id = "concept:roles"
+command = "Roles"
+expansion = "standard folder layout (tasks/, handlers/, templates/, defaults/) packaging a reusable piece of config"
+layer = "concept"
+category = "Reuse"
+summary = "Organise playbooks into reusable units"
+when_to_use = "An 'nginx' role reused by every project."
+example = "roles/nginx/tasks/main.yml"
+
+[[items]]
+id = "cmd:vault"
+command = "ansible-vault encrypt / edit / view"
+expansion = "encrypt variable files with a password so secrets can live in Git"
+layer = "cmd"
+category = "Secrets"
+summary = "Keep secrets encrypted in the repo"
+when_to_use = "DB passwords and API keys in group_vars."
+example = "ansible-vault encrypt group_vars/prod/vault.yml"
+
+[[items]]
+id = "cmd:check-diff"
+command = "--check --diff"
+expansion = "dry run: report what would change, and show file diffs, without changing anything"
+layer = "cmd"
+category = "Commands"
+summary = "Preview a playbook run"
+when_to_use = "Before running against production."
+example = "ansible-playbook site.yml --check --diff"
+
+[[items]]
+id = "cmd:lint"
+command = "ansible-lint"
+expansion = "lint playbooks and roles against best practices"
+layer = "cmd"
+category = "Commands"
+summary = "Catch Ansible mistakes early"
+when_to_use = "CI for infrastructure repos."
+example = "ansible-lint site.yml"

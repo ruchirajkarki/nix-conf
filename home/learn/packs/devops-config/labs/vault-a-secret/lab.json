@@ -1,0 +1,13 @@
+{
+  "title": "Vault a Secret",
+  "difficulty": "Intermediate",
+  "category": "Secrets",
+  "goal": "work/secrets.yml holds a database password in plain text. Encrypt it with ansible-vault using the password in work/.vault-pass, so it's safe to commit. The playbook site.yml (already written) must still work: `ansible-playbook site.yml --vault-password-file .vault-pass` writes app/db.env.",
+  "hints": [
+    "ansible-vault encrypt secrets.yml --vault-password-file .vault-pass",
+    "ansible-vault view secrets.yml --vault-password-file .vault-pass",
+    "the encrypted file starts with $ANSIBLE_VAULT"
+  ],
+  "order": 5,
+  "workdir": "work"
+}
