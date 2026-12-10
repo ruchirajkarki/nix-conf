@@ -1,0 +1,12 @@
+{
+  "title": "Change a Port In Place",
+  "difficulty": "Intermediate",
+  "category": "Text",
+  "goal": "work/app.conf has port=3000. Change it to port=8080 with sed, in place, without opening an editor. Nothing else in the file may change, and the command must work on both macOS and Linux.",
+  "hints": [
+    "sed -i.bak 's/^port=.*/port=8080/' app.conf",
+    "-i.bak works on GNU and BSD sed; delete app.conf.bak after if you like"
+  ],
+  "order": 5,
+  "workdir": "work"
+}

@@ -4,6 +4,7 @@
   config,
   pkgs,
   lib,
+  ...
 }: let
   # Metadata for Git aliases in home/git.nix. Every key in
   # config.programs.git.settings.alias is automatically included using its live

@@ -1,0 +1,1 @@
+{"title": "Needs Docker", "goal": "Only runs where Docker is up.", "requires": ["docker"], "order": 2}

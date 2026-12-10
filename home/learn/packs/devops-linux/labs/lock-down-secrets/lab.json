@@ -1,0 +1,13 @@
+{
+  "title": "Lock Down Secrets",
+  "difficulty": "Beginner",
+  "category": "Permissions",
+  "goal": "In work/: secret.env is readable by everyone and deploy.sh can't be run. Make secret.env readable and writable by its owner only, and make deploy.sh executable by its owner (group and others may read and execute it too).",
+  "hints": [
+    "ls -l to see the current bits",
+    "chmod 600 secret.env",
+    "chmod 755 deploy.sh (or chmod u+x deploy.sh)"
+  ],
+  "order": 1,
+  "workdir": "work"
+}

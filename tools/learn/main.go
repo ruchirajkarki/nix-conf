@@ -39,10 +39,11 @@ func run(args []string) error {
 			printHelp()
 			return nil
 		case "check":
-			if len(args) < 2 {
-				return fmt.Errorf("usage: learn check <pack-dir>...")
+			strict, dirs := parseCheckArgs(args[1:])
+			if len(dirs) == 0 {
+				return fmt.Errorf("usage: learn check [--strict] <pack-dir>...")
 			}
-			return checkDirs(args[1:])
+			return checkDirs(dirs, strict)
 		}
 	}
 
@@ -116,12 +117,22 @@ func runPack(p *pack.Pack, labs []lab.Challenge, prog *progress.Store, progPath 
 			if len(labs) == 0 {
 				fmt.Println(dimStyle.Render("This pack has no labs."))
 			}
+			caps := lab.NewCaps()
 			for _, c := range labs {
 				mark := "○"
 				if _, ok := prog.LabsCompleted[c.ID]; ok {
 					mark = okStyle.Render("✓")
 				}
-				fmt.Printf("%s %-16s %-34s [%s]\n", mark, cmdStyle.Render(c.ID), c.Title, dimStyle.Render(c.Difficulty))
+				req := ""
+				if len(c.Requires) > 0 {
+					req = " needs " + strings.Join(c.Requires, ",")
+					if missing := caps.Missing(c.Requires); len(missing) > 0 {
+						req = errStyle.Render(req + " (missing: " + strings.Join(missing, ",") + ")")
+					} else {
+						req = dimStyle.Render(req)
+					}
+				}
+				fmt.Printf("%s %-22s %-40s [%s]%s\n", mark, cmdStyle.Render(c.ID), c.Title, dimStyle.Render(c.Difficulty), req)
 			}
 			return nil
 		}
@@ -144,11 +155,50 @@ func runPack(p *pack.Pack, labs []lab.Challenge, prog *progress.Store, progPath 
 		return nil
 
 	case "check":
-		return checkDirs([]string{p.Dir})
+		strict, _ := parseCheckArgs(args[1:])
+		return checkDirs([]string{p.Dir}, strict)
+
+	case "read", "lessons":
+		ls := p.Lessons()
+		if len(ls) == 0 {
+			fmt.Println(dimStyle.Render("This pack has no lessons."))
+			return nil
+		}
+		if len(args) < 2 {
+			for i, l := range ls {
+				mark := "○"
+				if _, ok := prog.LessonsRead[l.ID]; ok {
+					mark = okStyle.Render("✓")
+				}
+				fmt.Printf("%s %2d  %s\n", mark, i+1, l.Title)
+			}
+			fmt.Println(dimStyle.Render("\nRead one with: learn " + p.ID + " read <number>"))
+			return nil
+		}
+		l, ok := p.FindLesson(args[1])
+		if !ok {
+			return fmt.Errorf("no lesson %q in %s", args[1], p.ID)
+		}
+		prog.MarkLessonRead(l.ID)
+		_ = prog.Save()
+		cmd := l.PagerCmd()
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		return cmd.Run()
 
 	default:
 		return fmt.Errorf("unknown subcommand %q (run 'learn --help')", args[0])
 	}
+}
+
+func parseCheckArgs(args []string) (strict bool, dirs []string) {
+	for _, a := range args {
+		if a == "--strict" {
+			strict = true
+		} else {
+			dirs = append(dirs, a)
+		}
+	}
+	return strict, dirs
 }
 
 func printPacks(packs []*pack.Pack) error {
@@ -157,7 +207,18 @@ func printPacks(packs []*pack.Pack) error {
 	}
 	fmt.Println(headStyle.Render("learn • packs"))
 	today := time.Now()
+	track := "\x00"
 	for _, p := range packs {
+		if p.Track != track {
+			track = p.Track
+			if track != "" {
+				fmt.Println("\n" + headStyle.Render("track: "+track) + dimStyle.Render("  (stages in order)"))
+			}
+		}
+		stage := "  "
+		if p.Track != "" {
+			stage = fmt.Sprintf("%2d", p.Stage)
+		}
 		prog, _, err := progress.Load(p.ID)
 		if err != nil {
 			return err
@@ -172,11 +233,10 @@ func printPacks(packs []*pack.Pack) error {
 				due++
 			}
 		}
-		fmt.Printf("  %-10s %-34s %3d/%-3d mastered  %3d due  labs %d/%d\n",
-			cmdStyle.Render(p.ID), p.Title, mastered, len(p.Items), due, len(prog.LabsCompleted), len(labs))
-		if p.Description != "" {
-			fmt.Printf("  %-10s %s\n", "", dimStyle.Render(p.Description))
-		}
+		lessons := len(p.Lessons())
+		fmt.Printf("  %s %-16s %-36s %3d/%-3d mastered %3d due  labs %d/%d  lessons %d/%d\n",
+			dimStyle.Render(stage), cmdStyle.Render(p.ID), p.Title, mastered, len(p.Items), due,
+			len(prog.LabsCompleted), len(labs), len(prog.LessonsRead), lessons)
 	}
 	fmt.Println()
 	fmt.Println(dimStyle.Render("Run 'learn <pack>' to open one, or 'learn --help'."))
@@ -216,14 +276,17 @@ func printStats(p *pack.Pack, labs []lab.Challenge, prog *progress.Store, progPa
 		fmt.Printf("  %-14s %2d/%-2d mastered\n", l.Label, mast, len(items))
 	}
 	fmt.Printf("  Labs solved:   %d/%d\n", len(prog.LabsCompleted), len(labs))
+	fmt.Printf("  Lessons read:  %d/%d\n", len(prog.LessonsRead), len(p.Lessons()))
 	fmt.Printf("  Streak:        %d days (%d drills)\n", prog.StreakDays, prog.TotalDrills)
 	fmt.Printf("  Pack:          %s\n", dimStyle.Render(p.Dir))
 	fmt.Printf("  State file:    %s\n", dimStyle.Render(progPath))
 }
 
-// checkDirs validates each pack directory and exercises every lab.
-func checkDirs(dirs []string) error {
+// checkDirs validates each pack directory and exercises every lab whose
+// requirements are available here. With strict, a skipped lab is a failure.
+func checkDirs(dirs []string, strict bool) error {
 	failed := 0
+	caps := lab.NewCaps()
 	for _, d := range dirs {
 		p, err := pack.LoadDir(d)
 		if err != nil {
@@ -240,8 +303,16 @@ func checkDirs(dirs []string) error {
 				probs = append(probs, "duplicate lab id "+c.ID)
 			}
 			ids[c.ID] = true
-			r := lab.Check(c)
+			r := lab.Check(c, caps)
 			status := okStyle.Render("ok  ")
+			if len(r.Skipped) > 0 && len(r.Problems) == 0 {
+				status = cmdStyle.Render("skip")
+				if strict {
+					probs = append(probs, "lab "+c.ID+": not run, missing "+strings.Join(r.Skipped, ","))
+				}
+				fmt.Printf("  %s lab %s %s\n", status, c.ID, dimStyle.Render("(needs "+strings.Join(r.Skipped, ",")+")"))
+				continue
+			}
 			if len(r.Problems) > 0 {
 				status = errStyle.Render("FAIL")
 				for _, pr := range r.Problems {
@@ -258,7 +329,7 @@ func checkDirs(dirs []string) error {
 			}
 			continue
 		}
-		fmt.Println(okStyle.Render(fmt.Sprintf("✓ pack %s: %d items, %d labs", p.ID, len(p.Items), len(labs))))
+		fmt.Println(okStyle.Render(fmt.Sprintf("✓ pack %s: %d items, %d labs, %d lessons", p.ID, len(p.Items), len(labs), len(p.Lessons()))))
 	}
 	if failed > 0 {
 		return fmt.Errorf("%d pack(s) failed checks", failed)
@@ -278,8 +349,11 @@ Usage:
   learn <pack> lab [id|--list]   Hands-on sandbox labs in a temp dir
   learn <pack> stats             Mastery counts and streak
   learn <pack> sync              Merge progress with $OBSIDIAN_VAULT_PATH/.learn/<pack>.json
-  learn <pack> check             Validate the pack and run every lab end to end
-  learn check <dir>...           Same, for pack directories not yet installed
+  learn <pack> read [n]          List lessons, or read lesson n
+  learn <pack> check [--strict]  Validate the pack and run every lab end to end
+                                 (labs needing docker/k8s/floci/network are
+                                 skipped where missing; --strict fails instead)
+  learn check [--strict] <dir>.. Same, for pack directories not yet installed
 
 Shortcuts: glearn / git learn = learn git
 Packs are read from $LEARN_PACKS_DIR (colon-separated) and ~/.config/learn/packs.`)

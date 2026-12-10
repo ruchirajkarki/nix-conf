@@ -1,0 +1,12 @@
+{
+  "title": "Clean Up Old Logs",
+  "difficulty": "Beginner",
+  "category": "Files",
+  "goal": "work/logs/ is filling the disk. Delete every *.log file older than 7 days (anywhere under logs/). Keep newer logs and every file that isn't a .log.",
+  "hints": [
+    "find logs -name '*.log' -mtime +7  (look first!)",
+    "then add -delete"
+  ],
+  "order": 2,
+  "workdir": "work"
+}

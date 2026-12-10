@@ -2,7 +2,7 @@
 # Build a draft `learn` pack from the working tree and run `learn check` on it,
 # without a full home-manager rebuild.
 #
-#   tools/learn/draft-pack.sh <pack-id> [out-dir]
+#   tools/learn/draft-pack.sh <pack-id> [out-dir] [--strict]
 #
 # Evaluates home/learn/packs/<id> against this host's home-manager config,
 # writes <out-dir>/<id>/{pack.json,labs/}, then checks it. Try it with:
@@ -29,14 +29,29 @@ nix --extra-experimental-features 'nix-command flakes' eval --json --impure --ex
     flake = builtins.getFlake \"git+file://$repo\";
     config = flake.$cfg;
     pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
-    p = import $pack { inherit config pkgs; lib = pkgs.lib; };
+    lib = pkgs.lib;
+    tomlPack = dir: extra:
+      lib.importTOML (dir + "/pack.toml")
+      // lib.optionalAttrs (builtins.pathExists (dir + "/labs")) { labs = dir + "/labs"; }
+      // lib.optionalAttrs (builtins.pathExists (dir + "/lessons")) { lessons = dir + "/lessons"; }
+      // extra;
+    p = import $pack { inherit config pkgs lib tomlPack; };
   in {
     id = \"$id\";
     inherit (p) title layers items;
     description = p.description or \"\";
+    track = p.track or \"\";
+    stage = p.stage or 0;
     generated_by = \"draft-pack.sh\";
+    shared_lib = if p ? sharedLib then toString p.sharedLib else null;
   }" > "$out/$id/pack.json"
-[ -d "$pack/labs" ] && cp -R "$pack/labs" "$out/$id/labs"
+if [ -d "$pack/labs" ]; then
+  cp -R "$pack/labs" "$out/$id/labs"
+  shared=$(sed -n 's/.*"shared_lib":"\([^"]*\)".*/\1/p' "$out/$id/pack.json")
+  [ -n "$shared" ] && [ ! -e "$out/$id/labs/_lib.sh" ] && cp "$shared" "$out/$id/labs/_lib.sh"
+fi
+[ -d "$pack/lessons" ] && cp -R "$pack/lessons" "$out/$id/lessons"
 
-learn check "$out/$id"
+# Pass --strict (or any learn check flag) after the out-dir to require live labs.
+learn check "${@:3}" "$out/$id"
 echo "Draft ready: LEARN_PACKS_DIR=$out learn $id"

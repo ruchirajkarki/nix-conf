@@ -1,0 +1,13 @@
+{
+  "title": "Plan Subnets with CIDR",
+  "difficulty": "Beginner",
+  "category": "Basics",
+  "goal": "Answer the 5 questions in work/questions.txt. Write one answer per line in work/answer.txt, in order, in the format each question asks for.",
+  "hints": [
+    "/n has 2^(32-n) addresses",
+    "a /24 split in 4 = four /26 of 64 addresses each",
+    "python3 -c 'import ipaddress; print(ipaddress.ip_network(\"10.20.0.0/26\").num_addresses)' checks your work"
+  ],
+  "order": 1,
+  "workdir": "work"
+}

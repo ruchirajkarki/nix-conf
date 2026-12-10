@@ -1,0 +1,12 @@
+{
+  "title": "Make a Deploy Key",
+  "difficulty": "Beginner",
+  "category": "SSH",
+  "goal": "CI needs its own SSH key. Create an ed25519 key pair at work/keys/deploy_key (and deploy_key.pub) with the comment deploy@ci and no passphrase. The private key must be readable by its owner only.",
+  "hints": [
+    "ssh-keygen -t ed25519 -C deploy@ci -N '' -f keys/deploy_key",
+    "ssh-keygen writes the private key as 600 already; check with ls -l"
+  ],
+  "order": 4,
+  "workdir": "work"
+}

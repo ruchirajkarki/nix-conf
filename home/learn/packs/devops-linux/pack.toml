@@ -1,0 +1,375 @@
+track = "devops"
+stage = 1
+title = "Linux & the shell"
+description = "Files, permissions, processes, services, resources and text pipelines: the ground every other stage stands on."
+
+[[layers]]
+id = "cmd"
+label = "Command"
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[items]]
+id = "cmd:ls"
+command = "ls -lah"
+expansion = "list, long format, all (hidden too), human sizes"
+layer = "cmd"
+category = "Files"
+summary = "List files with permissions, owner, size and hidden dotfiles"
+when_to_use = "First look at any directory, e.g. to spot a missing .env or wrong owner."
+example = "ls -lah /var/log"
+
+[[items]]
+id = "cmd:man"
+command = "man <cmd>"
+expansion = "read the manual page; also `<cmd> --help` and `tldr <cmd>`"
+layer = "cmd"
+category = "Files"
+summary = "Open the built-in manual for a command"
+when_to_use = "Before guessing a flag. Search inside man with / and n."
+example = "man find"
+
+[[items]]
+id = "cmd:less"
+command = "less <file>"
+expansion = "page through a file; /search, n next, G end, q quit"
+layer = "cmd"
+category = "Files"
+summary = "View a large file one screen at a time without loading it all"
+when_to_use = "Reading logs or configs; safer than cat for big files."
+example = "less /var/log/syslog"
+
+[[items]]
+id = "cmd:tail-f"
+command = "tail -f <file>"
+expansion = "follow a file as it grows (-n 100 for the last 100 lines)"
+layer = "cmd"
+category = "Files"
+summary = "Watch new lines appear in a log in real time"
+when_to_use = "Watching an app log while you reproduce a bug."
+example = "tail -n 100 -f app.log"
+
+[[items]]
+id = "cmd:mkdir-p"
+command = "mkdir -p a/b/c"
+expansion = "create directories, including missing parents, no error if present"
+layer = "cmd"
+category = "Files"
+summary = "Create a nested directory path in one go"
+when_to_use = "Scripts that must be safe to re-run (idempotent)."
+example = "mkdir -p /srv/app/releases"
+
+[[items]]
+id = "cmd:cp-r"
+command = "cp -r src dst"
+expansion = "copy recursively (use -a to keep permissions and timestamps)"
+layer = "cmd"
+category = "Files"
+summary = "Copy a directory tree"
+when_to_use = "Making a quick backup before editing configs: cp -a /etc/nginx /etc/nginx.bak"
+example = "cp -a site/ /srv/site/"
+
+[[items]]
+id = "cmd:rm-rf"
+command = "rm -rf <path>"
+expansion = "remove recursively and without prompting"
+layer = "cmd"
+category = "Files"
+summary = "Delete a directory tree with no confirmation"
+when_to_use = "Only on paths you have double-checked; never with an unquoted variable."
+example = "rm -rf ./build"
+caution = "rm -rf \"$DIR/\" with an empty DIR deletes /. Quote, and guard with ${DIR:?}."
+
+[[items]]
+id = "cmd:ln-s"
+command = "ln -s target linkname"
+expansion = "create a symbolic link pointing at target"
+layer = "cmd"
+category = "Files"
+summary = "Make a shortcut file that points to another path"
+when_to_use = "Switching releases atomically: current -> releases/v42."
+example = "ln -sfn releases/v42 current"
+
+[[items]]
+id = "cmd:find"
+command = "find <dir> -name '*.log' -mtime +7"
+expansion = "search a tree by name, type, size, age, permissions"
+layer = "cmd"
+category = "Files"
+summary = "Find files by name, age, size or type"
+when_to_use = "Cleaning old logs, finding big files, finding world-writable files."
+example = "find /var/log -name '*.gz' -mtime +30 -delete"
+
+[[items]]
+id = "cmd:grep-rn"
+command = "grep -rn 'pattern' <dir>"
+expansion = "search text recursively, showing file:line (-i ignore case, -v invert)"
+layer = "cmd"
+category = "Text"
+summary = "Find which files and lines contain a pattern"
+when_to_use = "Locating a config key or an error message across a tree."
+example = "grep -rn 'listen' /etc/nginx"
+
+[[items]]
+id = "cmd:chmod"
+command = "chmod 640 <file>"
+expansion = "set permissions: owner rw (6), group r (4), others none (0)"
+layer = "cmd"
+category = "Permissions"
+summary = "Change who can read, write or execute a file"
+when_to_use = "Locking down secrets (600) or making a script executable (755 or u+x)."
+example = "chmod 600 ~/.ssh/id_ed25519"
+
+[[items]]
+id = "cmd:chown"
+command = "chown user:group <file>"
+expansion = "change file owner and group (-R recursive)"
+layer = "cmd"
+category = "Permissions"
+summary = "Change who owns a file"
+when_to_use = "After copying files as root that an app user must read."
+example = "sudo chown -R www-data:www-data /srv/site"
+
+[[items]]
+id = "concept:rwx"
+command = "rwx / octal"
+expansion = "r=4 w=2 x=1, per owner/group/others: 755 = rwxr-xr-x, 644 = rw-r--r--"
+layer = "concept"
+category = "Permissions"
+summary = "How Unix permission bits and their octal numbers map"
+when_to_use = "Reading `ls -l` output and choosing chmod numbers."
+example = "-rw-r----- = 640"
+
+[[items]]
+id = "cmd:sudo"
+command = "sudo <cmd>"
+expansion = "run one command as root (sudo -u user to run as another user)"
+layer = "cmd"
+category = "Permissions"
+summary = "Run a command with elevated privileges"
+when_to_use = "System changes only; never run whole scripts as root out of habit."
+example = "sudo systemctl restart nginx"
+
+[[items]]
+id = "cmd:ps"
+command = "ps aux"
+expansion = "list every process with user, PID, CPU, memory and command"
+layer = "cmd"
+category = "Processes"
+summary = "Show all running processes"
+when_to_use = "Finding a process's PID or what is eating memory."
+example = "ps aux | grep '[n]ginx'"
+
+[[items]]
+id = "cmd:top"
+command = "top / htop"
+expansion = "live view of processes sorted by CPU (htop is the friendlier version)"
+layer = "cmd"
+category = "Processes"
+summary = "Watch CPU, memory and load live"
+when_to_use = "Server feels slow: see which process is busy."
+example = "htop"
+
+[[items]]
+id = "cmd:kill"
+command = "kill <pid>"
+expansion = "send SIGTERM (polite stop); kill -9 sends SIGKILL (cannot be caught)"
+layer = "cmd"
+category = "Processes"
+summary = "Ask a process to stop, or force it"
+when_to_use = "Stop politely first; use -9 only when TERM is ignored."
+example = "kill 4242 && sleep 5 && kill -9 4242"
+caution = "SIGKILL gives the process no chance to clean up (temp files, half-written data)."
+
+[[items]]
+id = "concept:signals"
+command = "SIGTERM / SIGKILL / SIGHUP / SIGINT"
+expansion = "TERM=please stop, KILL=stop now (uncatchable), HUP=reload config, INT=Ctrl-C"
+layer = "concept"
+category = "Processes"
+summary = "The common Unix signals and what each asks a process to do"
+when_to_use = "Graceful shutdowns, config reloads (nginx -s reload sends HUP), stuck processes."
+example = "kill -HUP $(cat /run/nginx.pid)"
+
+[[items]]
+id = "cmd:bg-jobs"
+command = "cmd & / jobs / fg / bg"
+expansion = "run in background, list jobs, bring back to foreground, resume in background"
+layer = "cmd"
+category = "Processes"
+summary = "Manage background jobs in your shell"
+when_to_use = "Starting a long task without losing the terminal. Ctrl-Z suspends."
+example = "sleep 300 & ; jobs ; fg %1"
+
+[[items]]
+id = "cmd:systemctl"
+command = "systemctl status <svc>"
+expansion = "show a systemd service's state, recent logs and PID (also start/stop/restart/enable)"
+layer = "cmd"
+category = "Services"
+summary = "Inspect or control a system service"
+when_to_use = "Is nginx running? Did it start at boot (enable)?"
+example = "sudo systemctl enable --now nginx"
+
+[[items]]
+id = "cmd:journalctl"
+command = "journalctl -u <svc> -f"
+expansion = "read a service's logs from the systemd journal, following new lines"
+layer = "cmd"
+category = "Services"
+summary = "Read logs for one systemd service"
+when_to_use = "A service won't start: read why. Add --since '10 min ago'."
+example = "journalctl -u nginx --since today"
+
+[[items]]
+id = "cmd:df"
+command = "df -h"
+expansion = "disk free per filesystem, human sizes"
+layer = "cmd"
+category = "Resources"
+summary = "See which disks or partitions are filling up"
+when_to_use = "'No space left on device' errors."
+example = "df -h /"
+
+[[items]]
+id = "cmd:du"
+command = "du -sh *"
+expansion = "disk usage per item in this directory, summarised, human sizes"
+layer = "cmd"
+category = "Resources"
+summary = "Find which folders use the most space"
+when_to_use = "Hunting what filled the disk. Pipe to sort -h."
+example = "du -sh /var/* | sort -h"
+
+[[items]]
+id = "cmd:free"
+command = "free -h"
+expansion = "memory and swap use, human sizes (Linux)"
+layer = "cmd"
+category = "Resources"
+summary = "Check RAM and swap usage"
+when_to_use = "Deciding whether a box is out of memory (look at 'available', not 'free')."
+example = "free -h"
+
+[[items]]
+id = "concept:load"
+command = "load average"
+expansion = "3 numbers from uptime/top: runnable + waiting tasks over 1, 5 and 15 minutes"
+layer = "concept"
+category = "Resources"
+summary = "How busy the CPU queue has been recently"
+when_to_use = "Compare to the CPU count: load 4 on 4 cores is full, on 1 core it's 4x overloaded."
+example = "uptime"
+
+[[items]]
+id = "cmd:pipe"
+command = "cmd1 | cmd2"
+expansion = "send cmd1's stdout into cmd2's stdin"
+layer = "cmd"
+category = "Text"
+summary = "Chain small tools into a pipeline"
+when_to_use = "Building answers from logs: grep | sort | uniq -c | sort -nr | head."
+example = "ps aux | sort -k4 -nr | head"
+
+[[items]]
+id = "cmd:redirect"
+command = "> file, >> file, 2>&1"
+expansion = "overwrite stdout to file, append, send stderr to wherever stdout goes"
+layer = "cmd"
+category = "Text"
+summary = "Save command output, including errors, to a file"
+when_to_use = "Logging a cron job: cmd >> job.log 2>&1 (order matters)."
+example = "./backup.sh >> backup.log 2>&1"
+
+[[items]]
+id = "cmd:exit-status"
+command = "$?"
+expansion = "exit status of the last command: 0 = success, anything else = failure"
+layer = "cmd"
+category = "Text"
+summary = "Check whether the previous command succeeded"
+when_to_use = "Scripting and debugging: && runs next only on 0."
+example = "grep -q root /etc/passwd; echo $?"
+
+[[items]]
+id = "cmd:sort-uniq"
+command = "sort | uniq -c | sort -nr"
+expansion = "count identical lines, most frequent first"
+layer = "cmd"
+category = "Text"
+summary = "Count occurrences of each distinct line"
+when_to_use = "Top IPs, top error messages, top status codes in a log."
+example = "awk '{print $1}' access.log | sort | uniq -c | sort -nr | head"
+
+[[items]]
+id = "cmd:awk"
+command = "awk '{print $1}'"
+expansion = "print the 1st whitespace-separated field of each line ($NF = last)"
+layer = "cmd"
+category = "Text"
+summary = "Pull columns out of text"
+when_to_use = "Extracting IPs, status codes or sizes from logs."
+example = "awk '$9 >= 500 {print $7}' access.log"
+
+[[items]]
+id = "cmd:sed"
+command = "sed -i.bak 's/old/new/g' file"
+expansion = "replace text in place, keeping a .bak copy (works on GNU and BSD/macOS)"
+layer = "cmd"
+category = "Text"
+summary = "Search and replace inside a file"
+when_to_use = "Changing a port or hostname in a config from a script."
+example = "sed -i.bak 's/^port=.*/port=8080/' app.conf"
+caution = "GNU `sed -i` and BSD `sed -i ''` differ; `-i.bak` works on both."
+
+[[items]]
+id = "cmd:xargs"
+command = "xargs"
+expansion = "turn input lines into arguments for another command"
+layer = "cmd"
+category = "Text"
+summary = "Run a command on each item from a pipeline"
+when_to_use = "Acting on find/grep results: find . -name '*.tmp' | xargs rm"
+example = "find . -name '*.log' -print0 | xargs -0 gzip"
+
+[[items]]
+id = "cmd:tar"
+command = "tar czf out.tgz dir/"
+expansion = "create (c) a gzip (z) archive file (f); extract with tar xzf"
+layer = "cmd"
+category = "Files"
+summary = "Bundle and compress a directory, or unpack one"
+when_to_use = "Backups and shipping release artifacts."
+example = "tar czf backup-$(date +%F).tgz /etc/nginx"
+
+[[items]]
+id = "cmd:env-path"
+command = "export VAR=value / $PATH"
+expansion = "set an environment variable for child processes; PATH lists dirs searched for commands"
+layer = "cmd"
+category = "Shell"
+summary = "Set environment variables and understand PATH"
+when_to_use = "'command not found' usually means the dir isn't on PATH."
+example = "export PATH=\"$HOME/.local/bin:$PATH\""
+
+[[items]]
+id = "concept:fhs"
+command = "/etc /var /usr /home /tmp /proc"
+expansion = "config, variable data (logs), programs, user homes, temp, live kernel/process info"
+layer = "concept"
+category = "Files"
+summary = "Where things live on a Linux system (Filesystem Hierarchy Standard)"
+when_to_use = "Knowing where to look: config in /etc, logs in /var/log."
+example = "ls /proc/$$"
+
+[[items]]
+id = "concept:everything-file"
+command = "Everything is a file"
+expansion = "devices, processes (/proc), sockets and pipes appear as files"
+layer = "concept"
+category = "Files"
+summary = "The Unix idea that most resources are accessed through the filesystem"
+when_to_use = "Reading /proc/meminfo, writing to /dev/null."
+example = "cat /proc/loadavg"

@@ -23,7 +23,10 @@ const (
 	tabDrill
 	tabLab
 	tabStats
+	tabLessons
 )
+
+const numTabs = 5
 
 type drillMode int
 
@@ -42,7 +45,7 @@ const (
 
 // Options configures initial TUI startup state (from CLI subcommands).
 type Options struct {
-	InitialTab   string // browse, drill, lab, stats
+	InitialTab   string // browse, drill, lab, stats, lessons
 	InitialQuery string
 	DrillFilter  string // due, weak, all
 	LabID        string
@@ -51,6 +54,8 @@ type Options struct {
 type labFinishedMsg struct {
 	err error
 }
+
+type lessonClosedMsg struct{}
 
 type model struct {
 	cat         *pack.Pack
@@ -61,6 +66,9 @@ type model struct {
 	labMsg      string
 	labPassed   bool
 	labCursor   int
+	caps        *lab.Caps
+	lessons     []pack.Lesson
+	lessonCur   int
 	width       int
 	height      int
 	tab         tabID
@@ -146,6 +154,8 @@ func newModel(cat *pack.Pack, labs []lab.Challenge, prog *progress.Store, progPa
 		prog:        prog,
 		progPath:    progPath,
 		labs:        labs,
+		caps:        lab.NewCaps(),
+		lessons:     cat.Lessons(),
 		width:       100,
 		height:      30,
 		searchInput: si,
@@ -159,6 +169,8 @@ func newModel(cat *pack.Pack, labs []lab.Challenge, prog *progress.Store, progPa
 		m.tab = tabLab
 	case "stats":
 		m.tab = tabStats
+	case "lessons":
+		m.tab = tabLessons
 	default:
 		m.tab = tabBrowse
 	}
@@ -316,6 +328,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.ensureBrowseVisible()
 		return m, nil
 
+	case lessonClosedMsg:
+		return m, nil
+
 	case labFinishedMsg:
 		if msg.err != nil {
 			m.labMsg = fmt.Sprintf("Shell error: %v", msg.err)
@@ -358,7 +373,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.tab = tabBrowse
 				return m, nil
 			case "tab":
-				m.switchTab((m.tab + 1) % 4)
+				m.switchTab((m.tab + 1) % numTabs)
 				return m, nil
 			case "enter":
 				m.submitRecall()
@@ -424,11 +439,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			m.switchTab(tabStats)
 			return m, nil
+		case "5":
+			m.switchTab(tabLessons)
+			return m, nil
 		case "tab":
-			m.switchTab((m.tab + 1) % 4)
+			m.switchTab((m.tab + 1) % numTabs)
 			return m, nil
 		case "shift+tab":
-			m.switchTab((m.tab + 3) % 4)
+			m.switchTab((m.tab + numTabs - 1) % numTabs)
 			return m, nil
 		}
 
@@ -441,6 +459,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateLab(msg)
 		case tabStats:
 			return m.updateStats(msg)
+		case tabLessons:
+			return m.updateLessons(msg)
 		}
 	}
 	return m, nil
@@ -619,6 +639,11 @@ func (m model) updateLab(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	case "enter", "s":
 		c := m.labs[m.labCursor]
+		if missing := m.caps.Missing(c.Requires); len(missing) > 0 {
+			m.labMsg = "This lab needs " + strings.Join(missing, ", ") + " on this machine. " + capHint(missing)
+			m.labPassed = false
+			return m, nil
+		}
 		if m.activeLab == nil || m.activeLab.Challenge.ID != c.ID {
 			m.switchActiveLabCleanup()
 			inst, err := lab.Start(c)
@@ -661,6 +686,67 @@ func (m model) updateLab(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m model) updateLessons(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if len(m.lessons) == 0 {
+		return m, nil
+	}
+	switch msg.String() {
+	case "j", "down":
+		if m.lessonCur < len(m.lessons)-1 {
+			m.lessonCur++
+		}
+	case "k", "up":
+		if m.lessonCur > 0 {
+			m.lessonCur--
+		}
+	case "enter", "o":
+		l := m.lessons[m.lessonCur]
+		m.prog.MarkLessonRead(l.ID)
+		_ = m.prog.Save()
+		return m, tea.ExecProcess(l.PagerCmd(), func(error) tea.Msg { return lessonClosedMsg{} })
+	}
+	return m, nil
+}
+
+func (m model) viewLessons() string {
+	boxW := min(96, max(54, m.width-4))
+	if len(m.lessons) == 0 {
+		return panelStyle.Width(boxW).Render(mutedStyle.Render("This pack has no lessons yet.")) + "\n" + footerStyle.Render("Tab switch • q quit")
+	}
+	var b strings.Builder
+	b.WriteString(titleStyle.Render("Lessons") + mutedStyle.Render("  read in order; each ends with what to drill and which lab to try") + "\n\n")
+	for i, l := range m.lessons {
+		mark := mutedStyle.Render("○")
+		if _, ok := m.prog.LessonsRead[l.ID]; ok {
+			mark = goodStyle.Render("✓")
+		}
+		line := fmt.Sprintf("%s %2d  %s", mark, i+1, truncate(l.Title, boxW-12))
+		if i == m.lessonCur {
+			b.WriteString(selectedRow.Render("> "+line) + "\n")
+		} else {
+			b.WriteString("  " + line + "\n")
+		}
+	}
+	foot := footerStyle.Render("↑/↓ select • Enter read (q closes the pager) • Tab switch • q quit")
+	return panelStyle.Width(boxW).Render(b.String()) + "\n" + foot
+}
+
+func capHint(missing []string) string {
+	hints := map[string]string{
+		"docker":  "Start Docker (macOS: colima start).",
+		"k8s":     "Start a cluster: kind create cluster --name learn.",
+		"floci":   "Check $FLOCI_ENDPOINT (floci runs on ktm).",
+		"network": "Connect to the internet.",
+	}
+	var out []string
+	for _, m := range missing {
+		if h, ok := hints[m]; ok {
+			out = append(out, h)
+		}
+	}
+	return strings.Join(out, " ")
+}
+
 func (m *model) switchActiveLabCleanup() {
 	if m.activeLab != nil {
 		m.activeLab.Cleanup()
@@ -687,6 +773,8 @@ func (m model) View() string {
 	header := m.renderHeader()
 	var body string
 	switch m.tab {
+	case tabLessons:
+		body = m.viewLessons()
 	case tabBrowse:
 		body = m.viewBrowse()
 	case tabDrill:
@@ -734,6 +822,7 @@ func (m model) renderHeader() string {
 		{tabDrill, "2 Drill (SM-2)"},
 		{tabLab, "3 Sandbox Lab"},
 		{tabStats, "4 Stats & Sync"},
+		{tabLessons, "5 Lessons"},
 	}
 	var tabBar []string
 	for _, t := range tabs {
@@ -902,8 +991,19 @@ func (m model) viewLab() string {
 	if ts, ok := m.prog.LabsCompleted[c.ID]; ok {
 		b.WriteString(goodStyle.Render("Completed on "+ts[:10]) + "\n")
 	}
-	b.WriteString(mutedStyle.Render("Category: ") + c.Category + "\n\n")
-	b.WriteString(mutedStyle.Render("Goal:") + "\n" + wrapText(c.Goal, rightW-4) + "\n\n")
+	b.WriteString(mutedStyle.Render("Category: ") + c.Category + "\n")
+	if len(c.Requires) > 0 {
+		var parts []string
+		for _, r := range c.Requires {
+			if m.caps.Has(r) {
+				parts = append(parts, goodStyle.Render(r+" ✓"))
+			} else {
+				parts = append(parts, badStyle.Render(r+" ✗"))
+			}
+		}
+		b.WriteString(mutedStyle.Render("Needs: ") + strings.Join(parts, "  ") + "\n")
+	}
+	b.WriteString("\n" + mutedStyle.Render("Goal:") + "\n" + wrapText(c.Goal, rightW-4) + "\n\n")
 	b.WriteString(mutedStyle.Render("Hints:") + "\n")
 	for _, h := range c.Hints {
 		b.WriteString("  • " + warnStyle.Render(h) + "\n")

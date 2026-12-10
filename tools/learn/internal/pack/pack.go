@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -39,6 +40,8 @@ type Pack struct {
 	Title       string  `json:"title"`
 	Description string  `json:"description"`
 	GeneratedBy string  `json:"generated_by,omitempty"`
+	Track       string  `json:"track,omitempty"` // curriculum this pack belongs to, e.g. "devops"
+	Stage       int     `json:"stage,omitempty"` // order within the track (0 = overview)
 	Layers      []Layer `json:"layers"`
 	Items       []Item  `json:"items"`
 
@@ -109,8 +112,79 @@ func LoadAll(dirs []string) ([]*Pack, error) {
 			out = append(out, p)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Track != out[j].Track {
+			return out[i].Track < out[j].Track
+		}
+		if out[i].Stage != out[j].Stage {
+			return out[i].Stage < out[j].Stage
+		}
+		return out[i].ID < out[j].ID
+	})
 	return out, nil
+}
+
+// Lesson is one markdown file in the pack's lessons/ directory.
+type Lesson struct {
+	ID    string // file name without .md, e.g. "01-what-is-linux"
+	Title string // first "# " heading, or the ID
+	Path  string
+}
+
+// Lessons returns the pack's lessons sorted by file name.
+func (p *Pack) Lessons() []Lesson {
+	dir := filepath.Join(p.Dir, "lessons")
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var out []Lesson
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
+			continue
+		}
+		l := Lesson{ID: strings.TrimSuffix(e.Name(), ".md"), Path: filepath.Join(dir, e.Name())}
+		l.Title = l.ID
+		if data, err := os.ReadFile(l.Path); err == nil {
+			for _, line := range strings.Split(string(data), "\n") {
+				if strings.HasPrefix(line, "# ") {
+					l.Title = strings.TrimSpace(strings.TrimPrefix(line, "# "))
+					break
+				}
+			}
+		}
+		out = append(out, l)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+// PagerCmd opens the lesson in bat (markdown highlighting) or less.
+func (l Lesson) PagerCmd() *exec.Cmd {
+	if _, err := exec.LookPath("bat"); err == nil {
+		return exec.Command("bat", "--paging=always", "--language=md", "--style=plain", l.Path)
+	}
+	return exec.Command("less", "-R", l.Path)
+}
+
+// FindLesson resolves a 1-based number, an exact id, or an id prefix/substring.
+func (p *Pack) FindLesson(ref string) (Lesson, bool) {
+	ls := p.Lessons()
+	var n int
+	if _, err := fmt.Sscanf(ref, "%d", &n); err == nil && fmt.Sprint(n) == ref && n >= 1 && n <= len(ls) {
+		return ls[n-1], true
+	}
+	for _, l := range ls {
+		if l.ID == ref {
+			return l, true
+		}
+	}
+	for _, l := range ls {
+		if strings.Contains(l.ID, ref) {
+			return l, true
+		}
+	}
+	return Lesson{}, false
 }
 
 // Find returns the pack with the given id.

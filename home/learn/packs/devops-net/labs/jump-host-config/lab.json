@@ -1,0 +1,13 @@
+{
+  "title": "Reach a Private Host via a Jump Box",
+  "difficulty": "Intermediate",
+  "category": "SSH",
+  "goal": "Write work/ssh_config so that `ssh -F ssh_config app` would reach 10.0.1.5 on port 2222 as user deploy by jumping through bastion, and `ssh -F ssh_config bastion` reaches 203.0.113.10 as user ops. Check yourself with: ssh -G -F ssh_config app",
+  "hints": [
+    "two Host blocks: Host bastion, Host app",
+    "app needs HostName, User, Port and ProxyJump bastion",
+    "ssh -G -F ssh_config app | grep -E '^(hostname|user|port|proxyjump) '"
+  ],
+  "order": 5,
+  "workdir": "work"
+}

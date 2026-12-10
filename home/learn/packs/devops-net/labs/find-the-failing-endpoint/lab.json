@@ -1,0 +1,12 @@
+{
+  "title": "Find the Failing Endpoint",
+  "difficulty": "Beginner",
+  "category": "HTTP",
+  "goal": "A small API is running on http://127.0.0.1:$(cat work/PORT). One of the paths in work/endpoints.txt is returning 503 Service Unavailable. Find it with curl and write the path (e.g. /orders) to work/answer.txt.",
+  "hints": [
+    "curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:$(cat PORT)/orders",
+    "loop: for p in $(cat endpoints.txt); do ...; done"
+  ],
+  "order": 2,
+  "workdir": "work"
+}

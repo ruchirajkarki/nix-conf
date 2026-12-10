@@ -1,0 +1,13 @@
+{
+  "title": "Find the Top Client IPs",
+  "difficulty": "Beginner",
+  "category": "Text",
+  "goal": "work/access.log is an nginx access log. Write the 3 client IPs that made the most requests into work/answer.txt, one per line, most requests first (just the IPs).",
+  "hints": [
+    "the IP is the first column: awk '{print $1}'",
+    "sort | uniq -c | sort -nr | head -3",
+    "then keep only the IP column again"
+  ],
+  "order": 3,
+  "workdir": "work"
+}

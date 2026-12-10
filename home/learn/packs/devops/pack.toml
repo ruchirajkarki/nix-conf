@@ -1,0 +1,222 @@
+track = "devops"
+stage = 0
+title = "DevOps: the roadmap"
+description = "Start here. What DevOps is, the stages of this track in order, and the ideas every later stage builds on."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "metric"
+label = "Metric"
+
+[[items]]
+id = "concept:devops"
+command = "DevOps"
+expansion = "Development + Operations working as one team, owning software from commit to production"
+layer = "concept"
+category = "Foundations"
+summary = "A culture and set of practices where the people who build software also run it, using automation and fast feedback"
+when_to_use = "Explaining why a team automates builds, tests, deploys and infrastructure instead of handing work over a wall to ops."
+example = "\"You build it, you run it\" (Werner Vogels, Amazon, 2006)"
+
+[[items]]
+id = "concept:calms"
+command = "CALMS"
+expansion = "Culture, Automation, Lean, Measurement, Sharing"
+layer = "concept"
+category = "Foundations"
+summary = "Five-part checklist for judging whether a team is really doing DevOps, not just buying tools"
+when_to_use = "Assessing a team: tools alone (Automation) without Culture, Measurement and Sharing is not DevOps."
+example = "Culture: blameless postmortems. Measurement: DORA metrics. Sharing: runbooks in the repo."
+
+[[items]]
+id = "concept:three-ways"
+command = "The Three Ways"
+expansion = "1. Flow (left to right)  2. Feedback (right to left)  3. Continual learning and experimentation"
+layer = "concept"
+category = "Foundations"
+summary = "The principles from The Phoenix Project / DevOps Handbook that DevOps practices are built on"
+when_to_use = "Deciding what to improve next: speed up flow to production, shorten feedback from production, or make it safe to experiment."
+example = "Flow: smaller batches. Feedback: alerts and tests. Learning: game days and postmortems."
+
+[[items]]
+id = "concept:ci"
+command = "Continuous Integration"
+expansion = "Merge small changes to the main branch often; every merge is built and tested automatically"
+layer = "concept"
+category = "Delivery"
+summary = "Practice of integrating everyone's work into the shared branch many times a day, each change verified by an automated build"
+when_to_use = "Avoiding long-lived branches and 'merge hell'; the base every other delivery practice needs."
+example = "A GitHub Actions workflow runs lint + tests on every pull request."
+
+[[items]]
+id = "concept:cd"
+command = "Continuous Delivery"
+expansion = "Every change that passes the pipeline is releasable; deploying is a button press"
+layer = "concept"
+category = "Delivery"
+summary = "Keeping software always in a deployable state, with release to production a business decision rather than a technical event"
+when_to_use = "Contrast with continuous deployment, where the button press is removed too."
+example = "Main is always green; a human approves the production environment in CI."
+
+[[items]]
+id = "concept:continuous-deployment"
+command = "Continuous Deployment"
+expansion = "Every change that passes the pipeline goes to production automatically, no human gate"
+layer = "concept"
+category = "Delivery"
+summary = "Automatic release of every green change to production"
+when_to_use = "When tests, monitoring and rollback are good enough to trust the pipeline alone."
+example = "Merging a PR to main deploys it within minutes."
+
+[[items]]
+id = "concept:iac"
+command = "Infrastructure as Code"
+expansion = "Servers, networks and services described in version-controlled files and created by tools"
+layer = "concept"
+category = "Infrastructure"
+summary = "Managing infrastructure with reviewed, repeatable code instead of manual clicks"
+when_to_use = "Any time you would otherwise click in a console or SSH in and change things by hand."
+example = "Your ~/nix-conf is IaC for your four machines; OpenTofu does the same for cloud resources."
+
+[[items]]
+id = "concept:immutable-infra"
+command = "Immutable infrastructure"
+expansion = "Never patch a running server in place; build a new image and replace it"
+layer = "concept"
+category = "Infrastructure"
+summary = "Replacing servers or containers with freshly built ones instead of modifying them after deploy"
+when_to_use = "Avoiding configuration drift and 'snowflake' servers nobody can rebuild."
+example = "Ship a new container image tag instead of `docker exec` and editing files."
+
+[[items]]
+id = "concept:pets-cattle"
+command = "Pets vs cattle"
+expansion = "Pets: named, hand-nursed servers. Cattle: identical, numbered, replaceable"
+layer = "concept"
+category = "Infrastructure"
+summary = "Analogy for treating servers as disposable and identical rather than unique and precious"
+when_to_use = "Designing systems where losing any one machine is routine, not an emergency."
+example = "An auto-scaling group of web-01..web-20 (cattle) vs the one database box everyone fears (pet)."
+
+[[items]]
+id = "concept:shift-left"
+command = "Shift left"
+expansion = "Move testing, security and quality checks earlier in the pipeline"
+layer = "concept"
+category = "Delivery"
+summary = "Finding problems earlier, when they are cheapest to fix"
+when_to_use = "Adding linters, unit tests, secret scanning and IaC validation to pull requests instead of finding issues in production."
+example = "gitleaks and shellcheck run in CI before merge."
+
+[[items]]
+id = "concept:toil"
+command = "Toil"
+expansion = "Manual, repetitive, automatable work that scales with the service and has no lasting value"
+layer = "concept"
+category = "Operations"
+summary = "The kind of operational work SRE aims to automate away"
+when_to_use = "Deciding what to automate: if you do it by hand every week, it is toil."
+example = "Restarting a stuck worker every morning by SSH."
+
+[[items]]
+id = "concept:observability"
+command = "Observability"
+expansion = "Being able to ask new questions about a system's internal state from its outputs (metrics, logs, traces)"
+layer = "concept"
+category = "Operations"
+summary = "Understanding why a system misbehaves from the telemetry it emits, without shipping new code"
+when_to_use = "Contrast with monitoring, which answers questions you knew to ask in advance."
+example = "Following one slow request through a trace across five services."
+
+[[items]]
+id = "concept:gitops"
+command = "GitOps"
+expansion = "Desired state declared in Git, versioned, pulled automatically and continuously reconciled by an agent"
+layer = "concept"
+category = "Delivery"
+summary = "Operating systems by changing Git, with an in-cluster agent applying and correcting the live state"
+when_to_use = "Kubernetes deployments where Git should be the single source of truth (Argo CD, Flux)."
+example = "Merge a PR that bumps an image tag; Argo CD rolls it out and reverts manual drift."
+
+[[items]]
+id = "concept:sre"
+command = "Site Reliability Engineering"
+expansion = "\"What happens when you ask a software engineer to design an operations team\" (Google)"
+layer = "concept"
+category = "Operations"
+summary = "Running production with software engineering, SLOs and error budgets"
+when_to_use = "Balancing feature speed against reliability with data instead of arguments."
+example = "Feature launches pause when the monthly error budget is spent."
+
+[[items]]
+id = "concept:platform-engineering"
+command = "Platform engineering"
+expansion = "A team builds an internal developer platform: paved roads for building, deploying and running services"
+layer = "concept"
+category = "Operations"
+summary = "Turning DevOps practices into self-service products other teams use"
+when_to_use = "When every team reinventing CI, infra and monitoring becomes the bottleneck."
+example = "A template repo plus a CLI that creates a service with CI, Kubernetes manifests and dashboards."
+
+[[items]]
+id = "concept:blameless"
+command = "Blameless postmortem"
+expansion = "Write-up after an incident that looks for system causes and fixes, never for someone to blame"
+layer = "concept"
+category = "Operations"
+summary = "Learning review after an incident focused on contributing factors and action items"
+when_to_use = "After every significant incident, so people report problems honestly."
+example = "\"The deploy script allowed prod without confirmation\" instead of \"Sam broke prod\"."
+
+[[items]]
+id = "metric:deploy-frequency"
+command = "Deployment frequency"
+expansion = "How often a team deploys to production (DORA throughput metric)"
+layer = "metric"
+category = "DORA metrics"
+summary = "DORA metric: how often changes reach production"
+when_to_use = "Measuring delivery speed; elite teams deploy on demand, many times a day."
+example = "12 deploys this week."
+
+[[items]]
+id = "metric:lead-time"
+command = "Change lead time"
+expansion = "Time from a change being committed to it running in production (DORA throughput metric)"
+layer = "metric"
+category = "DORA metrics"
+summary = "DORA metric: how long a commit takes to reach production"
+when_to_use = "Finding slow steps in the pipeline: reviews, flaky tests, manual approvals."
+example = "Median 3 hours from merge to prod."
+
+[[items]]
+id = "metric:recovery-time"
+command = "Failed deployment recovery time"
+expansion = "Time to recover from a deployment that failed in production (DORA; formerly MTTR)"
+layer = "metric"
+category = "DORA metrics"
+summary = "DORA metric: how quickly service is restored after a bad deploy"
+when_to_use = "Judging rollback and incident response; fast recovery makes frequent deploys safe."
+example = "Rolled back in 8 minutes."
+
+[[items]]
+id = "metric:change-fail-rate"
+command = "Change fail rate"
+expansion = "Share of deployments that cause a failure needing immediate fix or rollback (DORA instability metric)"
+layer = "metric"
+category = "DORA metrics"
+summary = "DORA metric: what percentage of deploys break production"
+when_to_use = "Checking that speed is not bought with breakage."
+example = "2 of 40 deploys needed a rollback: 5%."
+
+[[items]]
+id = "metric:rework-rate"
+command = "Deployment rework rate"
+expansion = "Share of deployments that were unplanned, made to fix a user-facing bug (DORA instability metric)"
+layer = "metric"
+category = "DORA metrics"
+summary = "DORA metric: how many deploys exist only to fix earlier deploys"
+when_to_use = "Spotting hidden instability that change fail rate misses (hotfix after hotfix)."
+example = "6 of 40 deploys were hotfixes: 15%."

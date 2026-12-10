@@ -122,7 +122,8 @@
           ++ lib.optional host.wsl ./home/wsl.nix
           # VPS servers only: pm2 (home) and Docker Engine (system/docker.nix).
           # macOS runs Docker through Colima instead.
-          ++ lib.optional (isVps host) ./home/pm2.nix;
+          ++ lib.optional (isVps host) ./home/pm2.nix
+          ++ lib.optional (host ? flociListen) ./home/floci.nix;
       };
 
     mkSystem = host:

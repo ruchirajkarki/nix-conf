@@ -1,0 +1,13 @@
+{
+  "title": "Stop a Runaway Process",
+  "difficulty": "Beginner",
+  "category": "Processes",
+  "goal": "A process called runaway-worker is burning time on this machine (its PID is also in work/runaway.pid). Find it with ps, stop it politely with SIGTERM, and make sure it's gone.",
+  "hints": [
+    "ps aux | grep '[r]unaway-worker'",
+    "kill <pid>   (TERM is the default)",
+    "kill -9 only if TERM is ignored"
+  ],
+  "order": 4,
+  "workdir": "work"
+}

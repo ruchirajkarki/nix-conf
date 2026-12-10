@@ -72,3 +72,25 @@ func TestValidate(t *testing.T) {
 		}
 	}
 }
+
+func TestLessonsAndTrack(t *testing.T) {
+	p, err := LoadDir(filepath.Join(fixtures, "demo"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Track != "demo" || p.Stage != 1 {
+		t.Fatalf("track/stage = %q/%d", p.Track, p.Stage)
+	}
+	ls := p.Lessons()
+	if len(ls) != 2 || ls[0].Title != "What is a file" {
+		t.Fatalf("lessons = %+v", ls)
+	}
+	for ref, want := range map[string]string{"2": "02-dirs", "01-files": "01-files", "dirs": "02-dirs"} {
+		if l, ok := p.FindLesson(ref); !ok || l.ID != want {
+			t.Errorf("FindLesson(%q) = %v %v, want %s", ref, l.ID, ok, want)
+		}
+	}
+	if _, ok := p.FindLesson("9"); ok {
+		t.Errorf("FindLesson(9) should miss")
+	}
+}

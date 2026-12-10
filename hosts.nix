@@ -16,6 +16,9 @@
 #   instead of Docker Desktop's WSL integration.
 # tailscaleName: the host's Tailscale MagicDNS name; home/ssh.nix turns it into
 #   an `ssh <tailscaleName>` alias (user = username) on every host.
+# flociListen (optional): run the floci AWS emulator here (home/floci.nix),
+#   published on these addresses. Exactly one host sets it; every host's
+#   FLOCI_ENDPOINT points at it (see flociEndpoint in home/learn/default.nix).
 {
   mac-personal = {
     kind = "darwin";
@@ -75,5 +78,8 @@
     vaultPath = "/home/subash/second-brain";
     wsl = false;
     tailscaleName = "ktm";
+    # Loopback + Tailscale IP only: never the public IP (198.44.18.204), since
+    # floci's API is unauthenticated and Docker-published ports bypass UFW.
+    flociListen = ["127.0.0.1" "100.92.150.113"];
   };
 }

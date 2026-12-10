@@ -36,7 +36,8 @@ type Store struct {
 
 	Version          int                     `json:"version"`
 	Items            map[string]ItemProgress `json:"items"`
-	LabsCompleted    map[string]string       `json:"labs_completed"` // lab_id -> RFC3339
+	LabsCompleted    map[string]string       `json:"labs_completed"`         // lab_id -> RFC3339
+	LessonsRead      map[string]string       `json:"lessons_read,omitempty"` // lesson_id -> RFC3339
 	StreakDays       int                     `json:"streak_days"`
 	LastPracticeDate string                  `json:"last_practice_date"` // YYYY-MM-DD
 	TotalDrills      int                     `json:"total_drills"`
@@ -99,6 +100,7 @@ func NewStore() *Store {
 		Version:       1,
 		Items:         map[string]ItemProgress{},
 		LabsCompleted: map[string]string{},
+		LessonsRead:   map[string]string{},
 	}
 }
 
@@ -146,6 +148,9 @@ func loadFile(path string) (*Store, error) {
 	}
 	if s.LabsCompleted == nil {
 		s.LabsCompleted = map[string]string{}
+	}
+	if s.LessonsRead == nil {
+		s.LessonsRead = map[string]string{}
 	}
 	return s, nil
 }
@@ -289,6 +294,15 @@ func (s *Store) MarkMastered(id string) {
 	s.Items[id] = ip
 }
 
+// MarkLessonRead records that a lesson was opened.
+func (s *Store) MarkLessonRead(id string) {
+	now := time.Now()
+	if _, ok := s.LessonsRead[id]; !ok {
+		s.LessonsRead[id] = now.UTC().Format(time.RFC3339)
+	}
+	s.bumpStreak(now)
+}
+
 // MarkLabCompleted records a solved sandbox lab.
 func (s *Store) MarkLabCompleted(labID string) {
 	now := time.Now()
@@ -348,6 +362,12 @@ func (s *Store) SyncWithVault() (string, int, error) {
 					merged.Correct = lip.Correct
 				}
 				s.Items[id] = merged
+				mergedCount++
+			}
+		}
+		for lid, ts := range remote.LessonsRead {
+			if prev, ok := s.LessonsRead[lid]; !ok || ts < prev {
+				s.LessonsRead[lid] = ts
 				mergedCount++
 			}
 		}

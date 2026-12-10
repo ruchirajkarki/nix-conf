@@ -1,0 +1,362 @@
+track = "devops"
+stage = 2
+title = "Networking, DNS, HTTP & SSH"
+description = "How machines find and talk to each other: IP and ports, DNS, HTTP status codes, TLS certificates, and SSH keys, configs and tunnels."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "cmd"
+label = "Command"
+
+[[items]]
+id = "concept:tcpip"
+command = "TCP/IP layers"
+expansion = "Link (Ethernet/Wi-Fi) -> Internet (IP) -> Transport (TCP/UDP) -> Application (HTTP, DNS, SSH)"
+layer = "concept"
+category = "Basics"
+summary = "The four-layer model of how data crosses a network"
+when_to_use = "Placing a problem: no IP route (internet layer) vs connection refused (transport) vs 404 (application)."
+example = "HTTP rides on TCP, which rides on IP"
+
+[[items]]
+id = "concept:ip"
+command = "IP address"
+expansion = "32-bit IPv4 (203.0.113.9) or 128-bit IPv6 (2001:db8::1) address of a network interface"
+layer = "concept"
+category = "Basics"
+summary = "The numeric address that identifies a host on a network"
+when_to_use = "Every firewall rule, DNS record and SSH command ends in one."
+example = "ip addr  (Linux) / ifconfig (macOS)"
+
+[[items]]
+id = "concept:cidr"
+command = "CIDR /24"
+expansion = "prefix length: /24 = first 24 bits fixed = 256 addresses (254 usable hosts); /32 = one address"
+layer = "concept"
+category = "Basics"
+summary = "Notation for an IP network and its size"
+when_to_use = "Reading subnets, VPC ranges and firewall allow-lists."
+example = "10.0.1.0/24 = 10.0.1.0 - 10.0.1.255"
+
+[[items]]
+id = "concept:private-ranges"
+command = "10/8, 172.16/12, 192.168/16"
+expansion = "RFC 1918 private IPv4 ranges, not routed on the public internet"
+layer = "concept"
+category = "Basics"
+summary = "The IPv4 ranges reserved for private networks"
+when_to_use = "Recognising internal vs public addresses; picking VPC and home-lab ranges."
+example = "192.168.1.10 is private; 8.8.8.8 is public"
+
+[[items]]
+id = "concept:ports"
+command = "Ports 22 / 53 / 80 / 443"
+expansion = "SSH, DNS, HTTP, HTTPS. Others: 25 SMTP, 3306 MySQL, 5432 PostgreSQL, 6379 Redis"
+layer = "concept"
+category = "Basics"
+summary = "Well-known ports and what usually listens on them"
+when_to_use = "Reading firewall rules and `ss` output."
+example = "nginx listens on 80 and 443"
+
+[[items]]
+id = "concept:tcp-udp"
+command = "TCP vs UDP"
+expansion = "TCP: connection, ordered, retransmits (HTTP, SSH). UDP: fire-and-forget datagrams (DNS, video, WireGuard)"
+layer = "concept"
+category = "Basics"
+summary = "The two main transport protocols and their trade-offs"
+when_to_use = "Why `connection refused` (TCP) exists but UDP just times out."
+example = "WireGuard/Tailscale uses UDP 41641"
+
+[[items]]
+id = "concept:nat"
+command = "NAT"
+expansion = "many private addresses share one public IP; the router rewrites addresses and ports"
+layer = "concept"
+category = "Basics"
+summary = "Network Address Translation between private and public networks"
+when_to_use = "Why your laptop can reach servers but servers can't reach your laptop directly."
+example = "Home router: 192.168.1.x -> one ISP address"
+
+[[items]]
+id = "cmd:ip-addr"
+command = "ip addr / ip route"
+expansion = "show interfaces and addresses; show the routing table (Linux)"
+layer = "cmd"
+category = "Diagnostics"
+summary = "Show this machine's IP addresses and routes"
+when_to_use = "Which interface has which IP; where the default gateway is."
+example = "ip -4 addr show; ip route"
+
+[[items]]
+id = "cmd:ss"
+command = "ss -tulpn"
+expansion = "list listening TCP/UDP sockets with the owning process (Linux; macOS: lsof -iTCP -sTCP:LISTEN)"
+layer = "cmd"
+category = "Diagnostics"
+summary = "See what is listening on which port"
+when_to_use = "\"address already in use\", or is my app actually listening?"
+example = "sudo ss -tulpn | grep :80"
+
+[[items]]
+id = "cmd:ping"
+command = "ping <host>"
+expansion = "ICMP echo: is the host reachable and how long does a round trip take"
+layer = "cmd"
+category = "Diagnostics"
+summary = "Test basic reachability and latency"
+when_to_use = "First check when a host seems down (some hosts block ICMP)."
+example = "ping -c 3 1.1.1.1"
+
+[[items]]
+id = "cmd:traceroute"
+command = "traceroute / mtr <host>"
+expansion = "show each router hop to a host (mtr: live, with loss per hop)"
+layer = "cmd"
+category = "Diagnostics"
+summary = "Find where on the path packets are lost or slowed"
+when_to_use = "Latency or loss somewhere between you and a server."
+example = "mtr -rw example.com"
+
+[[items]]
+id = "concept:dns"
+command = "DNS"
+expansion = "distributed phonebook: names -> records, answered by resolvers that cache per TTL"
+layer = "concept"
+category = "DNS"
+summary = "The system that turns names into IP addresses and other records"
+when_to_use = "Half of 'the site is down' reports are DNS."
+example = "example.com -> 93.184.215.14"
+
+[[items]]
+id = "concept:dns-records"
+command = "A / AAAA / CNAME / MX / TXT / NS"
+expansion = "IPv4, IPv6, alias to another name, mail server, free text (SPF, verification), delegation"
+layer = "concept"
+category = "DNS"
+summary = "The common DNS record types"
+when_to_use = "Pointing a domain at a server, setting up mail, proving domain ownership."
+example = "www CNAME example.com."
+
+[[items]]
+id = "concept:ttl"
+command = "TTL"
+expansion = "seconds a resolver may cache a record before asking again"
+layer = "concept"
+category = "DNS"
+summary = "How long DNS answers are cached"
+when_to_use = "Lower the TTL a day before migrating a server, so the change spreads fast."
+example = "300 = 5 minutes"
+
+[[items]]
+id = "cmd:dig"
+command = "dig +short <name> <type>"
+expansion = "query DNS directly; @1.1.1.1 to ask a specific resolver"
+layer = "cmd"
+category = "DNS"
+summary = "Look up DNS records"
+when_to_use = "Checking what a name resolves to, and from which resolver."
+example = "dig +short example.com A @1.1.1.1"
+
+[[items]]
+id = "concept:hosts-file"
+command = "/etc/hosts"
+expansion = "local name -> IP overrides, checked before DNS (by default)"
+layer = "concept"
+category = "DNS"
+summary = "A local file that overrides DNS for this machine"
+when_to_use = "Why ktm resolves to its public IP on ktm itself."
+example = "198.44.18.204 ktm"
+
+[[items]]
+id = "cmd:curl-v"
+command = "curl -v <url>"
+expansion = "make an HTTP request and show the connection, TLS handshake, request and response headers"
+layer = "cmd"
+category = "HTTP"
+summary = "Debug an HTTP request end to end"
+when_to_use = "Is it DNS, TLS, a redirect, or the app?"
+example = "curl -v https://example.com"
+
+[[items]]
+id = "cmd:curl-status"
+command = "curl -s -o /dev/null -w '%{http_code}' <url>"
+expansion = "print only the HTTP status code"
+layer = "cmd"
+category = "HTTP"
+summary = "Get just the status code of a URL"
+when_to_use = "Health checks in scripts."
+example = "curl -s -o /dev/null -w '%{http_code}\\n' localhost:8080/health"
+
+[[items]]
+id = "concept:http-methods"
+command = "GET / POST / PUT / PATCH / DELETE"
+expansion = "read, create, replace, partially update, remove"
+layer = "concept"
+category = "HTTP"
+summary = "The main HTTP methods and what they mean"
+when_to_use = "Reading API docs and access logs."
+example = "curl -X DELETE /api/items/7"
+
+[[items]]
+id = "concept:status-codes"
+command = "2xx / 3xx / 4xx / 5xx"
+expansion = "success, redirect, client error, server error"
+layer = "concept"
+category = "HTTP"
+summary = "The five HTTP status code classes"
+when_to_use = "Deciding whose fault an error is: 4xx = request, 5xx = server."
+example = "200 OK, 301 Moved, 404 Not Found, 500 Internal Server Error"
+
+[[items]]
+id = "concept:401-403"
+command = "401 vs 403"
+expansion = "401: not authenticated (who are you?). 403: authenticated but not allowed"
+layer = "concept"
+category = "HTTP"
+summary = "The difference between Unauthorized and Forbidden"
+when_to_use = "Debugging auth: missing token vs missing permission."
+example = "401 = no/invalid token; 403 = token OK, no access"
+
+[[items]]
+id = "concept:502-503-504"
+command = "502 / 503 / 504"
+expansion = "bad gateway (upstream answered garbage or refused), unavailable (overloaded/maintenance), gateway timeout (upstream too slow)"
+layer = "concept"
+category = "HTTP"
+summary = "What the proxy-related 5xx errors mean"
+when_to_use = "nginx in front of an app: 502 usually means the app is down or on the wrong port."
+example = "502 from nginx: is the app listening?"
+
+[[items]]
+id = "concept:tls"
+command = "TLS"
+expansion = "encrypts HTTP into HTTPS; the server proves its name with a certificate signed by a trusted CA"
+layer = "concept"
+category = "TLS"
+summary = "How HTTPS keeps traffic private and proves the server's identity"
+when_to_use = "Every public site; expired certs take sites down."
+example = "Let's Encrypt issues free 90-day certificates"
+
+[[items]]
+id = "cmd:openssl-x509"
+command = "openssl x509 -in cert.pem -noout -subject -dates"
+expansion = "print a certificate's subject (who) and validity dates"
+layer = "cmd"
+category = "TLS"
+summary = "Inspect a certificate file"
+when_to_use = "Checking when a certificate expires."
+example = "openssl x509 -in cert.pem -noout -enddate"
+
+[[items]]
+id = "cmd:openssl-sclient"
+command = "openssl s_client -connect host:443 -servername host"
+expansion = "open a TLS connection and show the certificate chain the server sends"
+layer = "cmd"
+category = "TLS"
+summary = "Debug a server's live TLS setup"
+when_to_use = "Wrong certificate, missing intermediate, expired chain."
+example = "openssl s_client -connect example.com:443 -servername example.com </dev/null"
+
+[[items]]
+id = "cmd:ssh-keygen"
+command = "ssh-keygen -t ed25519 -C 'comment'"
+expansion = "create a modern SSH key pair (private key + .pub)"
+layer = "cmd"
+category = "SSH"
+summary = "Generate an SSH key pair"
+when_to_use = "New machine or new identity; prefer ed25519 over RSA."
+example = "ssh-keygen -t ed25519 -C ruchi@mac -f ~/.ssh/id_ed25519"
+
+[[items]]
+id = "cmd:ssh-copy-id"
+command = "ssh-copy-id user@host"
+expansion = "append your public key to the server's ~/.ssh/authorized_keys"
+layer = "cmd"
+category = "SSH"
+summary = "Install your public key on a server for key login"
+when_to_use = "Before disabling password login."
+example = "ssh-copy-id subash@ktm"
+
+[[items]]
+id = "cmd:ssh-config"
+command = "~/.ssh/config Host blocks"
+expansion = "per-host settings: HostName, User, Port, IdentityFile, ProxyJump"
+layer = "cmd"
+category = "SSH"
+summary = "Give hosts short names and default options"
+when_to_use = "Typing `ssh ktm` instead of a long command (your home/ssh.nix generates these)."
+example = "Host ktm\\n  HostName ktm.tailc74ba3.ts.net\\n  User subash"
+
+[[items]]
+id = "cmd:ssh-G"
+command = "ssh -G <host>"
+expansion = "print the final config ssh would use for a host, without connecting"
+layer = "cmd"
+category = "SSH"
+summary = "Debug which ssh_config settings apply"
+when_to_use = "Checking that ProxyJump and User resolve the way you think."
+example = "ssh -G app | grep -E '^(user|hostname|proxyjump) '"
+
+[[items]]
+id = "cmd:ssh-L"
+command = "ssh -L 8080:localhost:80 host"
+expansion = "local port forward: localhost:8080 on your machine -> port 80 as seen from host"
+layer = "cmd"
+category = "SSH"
+summary = "Reach a remote service through an SSH tunnel"
+when_to_use = "Opening a database or admin UI that only listens on the server's loopback."
+example = "ssh -L 5432:localhost:5432 gorkha"
+
+[[items]]
+id = "cmd:ssh-J"
+command = "ssh -J bastion app"
+expansion = "connect to app by jumping through bastion (ProxyJump)"
+layer = "cmd"
+category = "SSH"
+summary = "Reach a private host through a jump host"
+when_to_use = "Servers with no public SSH, only reachable via a bastion."
+example = "ssh -J subash@bastion subash@10.0.1.5"
+
+[[items]]
+id = "cmd:rsync"
+command = "rsync -avz src/ host:dst/"
+expansion = "copy only what changed, preserving attributes, compressed, over SSH"
+layer = "cmd"
+category = "SSH"
+summary = "Efficiently sync files to or from a server"
+when_to_use = "Deploying a static site or pulling backups."
+example = "rsync -avz --delete site/ gorkha:/srv/site/"
+
+[[items]]
+id = "concept:firewall"
+command = "Firewall (ufw / security groups)"
+expansion = "allow-list of which ports/sources may connect; default deny inbound"
+layer = "concept"
+category = "Security"
+summary = "Restrict which traffic can reach a host"
+when_to_use = "Opening only 22/80/443; remember Docker-published ports bypass ufw."
+example = "sudo ufw allow 443/tcp"
+
+[[items]]
+id = "concept:vpn-overlay"
+command = "WireGuard / Tailscale"
+expansion = "encrypted overlay network giving every device a private IP (100.x for Tailscale)"
+layer = "concept"
+category = "Security"
+summary = "Private network across machines anywhere, without opening ports"
+when_to_use = "How floci on ktm is reachable only from your devices."
+example = "ktm.tailc74ba3.ts.net -> 100.92.150.113"
+
+[[items]]
+id = "concept:l4-l7"
+command = "L4 vs L7 load balancer"
+expansion = "L4 forwards TCP/UDP connections; L7 understands HTTP (paths, headers, cookies)"
+layer = "concept"
+category = "Basics"
+summary = "The two kinds of load balancer"
+when_to_use = "Routing /api to one service and / to another needs L7."
+example = "AWS NLB (L4) vs ALB (L7)"

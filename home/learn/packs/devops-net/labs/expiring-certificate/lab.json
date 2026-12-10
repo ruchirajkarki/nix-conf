@@ -1,0 +1,12 @@
+{
+  "title": "Find the Expiring Certificate",
+  "difficulty": "Beginner",
+  "category": "TLS",
+  "goal": "work/certs/ holds three certificates. Write the file name of the one that expires first on line 1 of work/answer.txt, and its subject Common Name (CN) on line 2.",
+  "hints": [
+    "openssl x509 -in certs/api.pem -noout -enddate -subject",
+    "compare the notAfter dates"
+  ],
+  "order": 3,
+  "workdir": "work"
+}
