@@ -11,6 +11,7 @@
     ./node.nix
     ./nvm.nix
     ./git.nix
+    ./glearn.nix
     ./gh.nix
     ./starship.nix
     ./fzf-bat.nix

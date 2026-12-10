@@ -14,6 +14,7 @@ with pkgs; {
     fd
     xz
     zstd
+    git-extras
   ];
 
   # GNU variants, deliberately shadowing the BSD tools macOS ships. Linux

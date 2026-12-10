@@ -78,7 +78,8 @@ home/                user level (home-manager, every host)
   shell.nix          zsh, aliases, claude-* wrappers
   core.nix           direnv, nix-index, zoxide, eza, yazi, tmux
   fzf-bat.nix        fzf and bat
-  git.nix, gh.nix    git (gitalias) and GitHub CLI (awesome-gh-aliases)
+  git.nix, gh.nix    git (curated aliases, delta) and GitHub CLI (awesome-gh-aliases)
+  glearn.nix         interactive Git shortcut trainer (`glearn` / `git learn`)
   starship.nix       prompt
   node.nix           Node, pnpm/corepack, npm-installed CLIs (workstations)
   nvm.nix            nvm (pinned flake input), auto-switch on .nvmrc
@@ -92,6 +93,7 @@ home/                user level (home-manager, every host)
 system/              Linux system level (system-manager)
   tailscale.nix      tailscaled systemd service + CLI
 scripts/             install-rosetta / uninstall-rosetta
+tools/glearn/        Go + Bubble Tea interactive Git alias & workflow trainer
 ```
 
 Rule of thumb: a tool with a home-manager `programs.*` module is configured in
@@ -100,197 +102,92 @@ Rule of thumb: a tool with a home-manager `programs.*` module is configured in
 go in `modules/homebrew.nix`. Gate per-host differences on the `host` argument
 (`host.kind`, `host.profile`, `host.wsl`) rather than adding per-host copies.
 
-## Git Aliases (Gitalias)
+## Git Workflow, Aliases & `glearn`
 
-This configuration includes [gitalias](https://github.com/ruchirajkarki/gitalias) - a collection of 170+ mnemonic git aliases derived from command names. The aliases follow a pattern where short sequences represent full git commands.
+Git is configured declaratively across every host in `home/git.nix`, `home/shell.nix`, `lib/cli-packages.nix` (`git-extras`), and `home/glearn.nix`.
 
-### Complete Git Aliases Reference
+### Interactive Trainer (`glearn` / `git learn`)
 
-**add** (5 aliases)
-- `a` = add
-- `aa` = add --all
-- `ai` = add --interactive
-- `ap` = add --patch
-- `au` = add --update
+Run `glearn` (or `git learn`) on any host to browse, search, drill, and practice every Git alias, Zsh shortcut, `git-extras` command, and Git setting directly generated from your Nix config:
 
-**branch** (15 aliases)
-- `b` = branch
-- `ba` = branch --all
-- `bav` = branch --all --verbose
-- `bavv` = branch --all -vv
-- `bc` = branch --copy
-- `bd` = branch --delete
-- `bdd` = branch -D
-- `bdf` = branch --delete --force
-- `bm` = branch --move
-- `bmm` = branch -M
-- `br` = branch --remotes
-- `brv` = branch --remotes --verbose
-- `buu` = branch --unset-upstream
-- `bv` = branch --verbose
-- `bvv` = branch -vv
+- `glearn` — Bubble Tea TUI with live search, category browser, SM-2 spaced-repetition drills, `/tmp` sandbox labs, and mastery dashboard
+- `glearn drill [--mode due|weak|all]` — spaced-repetition recall & multiple-choice quizzes
+- `glearn lab [id | --list]` — disposable `/tmp` Git sandbox challenges (`wip-save`, `unwip-restore`, `uncommit-soft`, `amend-no-edit`, `fixup-target`, `gone-cleanup`, `worktree-new`, `rom-rebase`, `ignore-pattern`, `zdiff3-rerere`)
+- `glearn list [--layer git-alias|zsh|git-extras|git-config]` / `glearn search <query>` — quick CLI cheatsheet
+- `glearn stats` / `glearn sync` — view progress (`~/.local/state/glearn/progress.json`) and merge across machines via `$OBSIDIAN_VAULT_PATH/.glearn-progress.json`
 
-**commit** (4 aliases)
-- `c` = commit
-- `ca` = commit --all
-- `cam` = commit --all --message
-- `cm` = commit --message
+### Modern Git Settings (`home/git.nix`)
 
-**diff** (6 aliases)
-- `d` = diff
-- `dc` = diff --cached
-- `dfi` = diff --full-index
-- `dno` = diff --name-only
-- `dns` = diff --name-status
-- `ds` = diff --stat
+- `init.defaultBranch = "main"`, `push.autoSetupRemote = true`, `push.default = "current"`
+- `pull.rebase = true`, `fetch.prune = true`, `fetch.pruneTags = true`
+- `rebase.autoStash = true`, `rebase.autoSquash = true`, `rebase.updateRefs = true`
+- `rerere.enabled = true`, `rerere.autoupdate = true`
+- `branch.sort = "-committerdate"`, `tag.sort = "version:refname"`
+- `diff.algorithm = "histogram"`, `diff.colorMoved = "default"`, `merge.conflictStyle = "zdiff3"`, `help.autocorrect = "prompt"`, plus `delta`
 
-**rebase** (7 aliases)
-- `e` = rebase
-- `ea` = rebase --abort
-- `ec` = rebase --continue
-- `ei` = rebase --interactive
-- `em` = rebase main
-- `eo` = rebase --onto
-- `es` = rebase --skip
+### Curated Git Aliases (`home/git.nix`)
 
-**fetch** (3 aliases)
-- `f` = fetch
-- `fa` = fetch --all
-- `ft` = fetch --tags
+**1. Status & Diff**
+- `st` = `status -sb` | `s` = `status -s`
+- `d` / `df` = `diff` | `ds` / `dc` = `diff --staged` / `diff --cached`
+- `dt` = `difftool` | `dstat` = `diff --stat`
 
-**log** (12 aliases)
-- `g` = log
-- `ga` = log --all
-- `gag` = log --all --grep
-- `gf` = log --follow
-- `gg` = log --grep
-- `gmc` = log --max-count
-- `go` = log --oneline
-- `gop` = log --oneline --patch
-- `gopmc` = log --oneline --patch --max-count
-- `gp` = log --patch
-- `gpmc` = log --patch --max-count
-- `gs` = log --stat
+**2. Branch, Switch & Cleanup**
+- `sw` = `switch` | `swc` = `switch -c` | `co` = `checkout` | `cob` = `checkout -b`
+- `br` = `branch` | `bra` = `branch -a` | `brd` = `branch -d` | `brdf` = `branch -D`
+- `default` = auto-detect repo default branch (`origin/HEAD` -> `main` / `develop` / `development` / `master`)
+- `swdef` = switch to auto-detected default branch | `swm` / `swd` / `swdev` / `swdv` / `swt` / `sws` / `swp` = `switch main|dev|develop|development|testing|staging|production`
+- `gone` / `gonef` = `fetch --prune` and delete (`-d` / `-D`) local branches whose remote tracking branch is `: gone]`
 
-**stash** (7 aliases)
-- `h` = stash
-- `ha` = stash apply
-- `hc` = stash clear
-- `hd` = stash drop
-- `hl` = stash list
-- `hp` = stash pop
-- `hs` = stash show
+**3. Stage, Commit, Fixup & Recovery**
+- `a` = `add` | `aa` = `add --all` | `ap` = `add --patch`
+- `unstage` = `restore --staged --` | `discard` = `restore --`
+- `ci` = `commit` | `cm` = `commit --message` | `cam` = `commit --all --message`
+- `amend` = `commit --amend --no-edit` | `amendm` = `commit --amend --message`
+- `fixup` = `commit --fixup` | `uncommit` = `reset --soft HEAD~1`
+- `pick` / `pickc` / `picka` = `cherry-pick` / `--continue` / `--abort`
 
-**config** (6 aliases)
-- `i` = config
-- `ie` = config --edit
-- `ig` = config --global
-- `ieg` = config --edit --global
-- `il` = config --list
-- `is` = config --system
+**4. Logs, History & Search**
+- `lg` = color graph log | `lga` = color graph log (`--all`)
+- `l` = `log --oneline -n 20` | `ls` / `ll` = decorated recent log / with `--numstat`
+- `last` = `log -1 HEAD --stat` | `who` = `shortlog -sn --no-merges` | `search` = `log -S`
 
-**clone** (4 aliases)
-- `k` = clone
-- `kb` = clone --branch
-- `kd` = clone --depth
-- `krs` = clone --recurse-submodules
+**5. Fetch, Pull, Push, Rebase & Sync**
+- `f` = `fetch --all --prune` | `pl` = `pull` | `plr` = `pull --rebase`
+- `p` = `push` | `pu` = `push -u origin HEAD`
+- `pf` / `pfwl` = `push --force-with-lease --force-if-includes`
+- `rb` / `rbi` / `rbc` / `rba` / `rbs` = `rebase` / `-i` / `--continue` / `--abort` / `--skip`
+- `rom` = fetch origin and rebase onto `origin/$(git default)`
+- `up` = `pull --rebase --prune && push`
 
-**pull** (8 aliases)
-- `l` = pull
-- `la` = pull --all
-- `ld` = pull --depth
-- `ldr` = pull --dry-run
-- `lnt` = pull --no-tags
-- `lp` = pull --prune
-- `lq` = pull --quiet
-- `lr` = pull --rebase
-- `lv` = pull --verbose
+**6. Stash, Worktree & Bisect**
+- `sh` / `sha` / `shl` / `shp` / `shd` / `shs` = `stash` / `apply` / `list` / `pop` / `drop` / `show -p`
+- `wt` / `wta` / `wtl` / `wtr` / `wtp` = `worktree` / `add` / `list` / `remove` / `prune`
+- `wtnew <branch>` = create sibling worktree `../<branch>` (existing or new branch)
+- `bs` / `bsb` / `bsg` / `bsr` = `bisect` / `bad` / `good` / `reset`
 
-**merge** (7 aliases)
-- `m` = merge
-- `ma` = merge --abort
-- `mc` = merge --continue
-- `mm` = merge main
-- `mnc` = merge --no-commit
-- `mncs` = merge --no-commit --squash
-- `ms` = merge --squash
+**7. Interactive `fzf` + `delta` Pickers**
+- `fsw` = fuzzy branch switch sorted by committer date with log preview
+- `flog` = fuzzy commit browser with `delta` diff preview (`Enter` opens in `less`)
+- `ffix` = fuzzy-pick a commit to create `commit --fixup`
+- `fsh` = fuzzy-pick a stash with `delta` preview and apply
 
-**clean** (10 aliases)
-- `n` = clean
-- `ndr` = clean --dry-run
-- `nddr` = clean -d --dry-run
-- `ndf` = clean -d --force
-- `nf` = clean --force
-- `nfdr` = clean --force --dry-run
-- `ni` = clean --interactive
-- `nq` = clean --quiet
-- `nx` = clean -x
-- `nxdr` = clean -x --dry-run
+**8. Meta & Submodules**
+- `aliases` = list all Git aliases sorted alphabetically | `clean-dry` = `clean -nd`
+- `subup` / `update` = `submodule update --init --recursive` | `foreach` = `submodule foreach`
 
-**remote** (7 aliases)
-- `o` = remote
-- `ov` = remote --verbose
-- `oa` = remote add
-- `oao` = remote add origin
-- `opo` = remote prune origin
-- `opodr` = remote prune origin --dry-run
-- `osh` = remote set-head
+### Zsh Git Shortcuts (`home/shell.nix`)
 
-**push** (11 aliases)
-- `p` = push
-- `pa` = push --all
-- `pasuo` = push --all --set-upstream origin
-- `pd` = push --delete
-- `pdo` = push --delete origin
-- `pf` = push --force
-- `pfwl` = push --force-with-lease
-- `po` = push origin
-- `pot` = push origin tag
-- `psuo` = push --set-upstream origin
-- `pt` = push --tags
+- `g` = `git` | `gst` = `git st` | `gs` = `git stash`
+- `gsw` = `git switch` | `gswc` = `git switch -c`
+- `gpl` = `git pull` | `gplr` = `git pull --rebase`
+- `gps` = `git push` | `gpf` = `git pf`
+- `gcmsg` = `git commit -m` | `gdf` = `git diff` | `glg` = `git lg`
 
-**restore** (2 aliases)
-- `r` = restore
-- `rs` = restore --staged
+### `git-extras` Highlights (`lib/cli-packages.nix`)
 
-**switch** (6 aliases)
-- `s` = switch
-- `sc` = switch --create
-- `sdc` = switch --discard-changes
-- `sf` = switch --force
-- `sfc` = switch --force-create
-- `sm` = switch main
+Installed on every machine: `git summary`, `git info`, `git effort`, `git standup`, `git authors`, `git wip`, `git unwip`, `git undo`, `git ignore`, `git root`, `git lock` / `git unlock`, `git delete-merged-branches`, `git release`, `git changelog` (note: `git sync` in `git-extras` resets hard — use `git up` for normal pull-rebase + push).
 
-**reset** (4 aliases)
-- `t` = reset
-- `th` = reset --hard
-- `tm` = reset --mixed
-- `ts` = reset --soft
-
-**status** (4 aliases)
-- `u` = status
-- `uss` = status --show-stash
-- `uuf` = status --untracked-files
-- `uv` = status --verbose
-
-**revert** (6 aliases)
-- `v` = revert
-- `va` = revert --abort
-- `vc` = revert --continue
-- `vnc` = revert --no-commit
-- `vq` = revert --quit
-- `vs` = revert --skip
-
-**cherry-pick** (2 aliases)
-- `y` = cherry-pick
-- `ync` = cherry-pick --no-commit
-
-**Custom Aliases** (5 aliases)
-- `ls` = log --pretty=format:"%C(yellow)%h%Cred%d\ %Creset%s%Cblue\ [%cn]" --decorate
-- `ll` = log --pretty=format:"%C(yellow)%h%Cred%d\ %Creset%s%Cblue\ [%cn]" --decorate --numstat
-- `amend` = commit --amend -m
-- `update` = submodule update --init --recursive
-- `foreach` = submodule foreach
 
 ## GitHub CLI Aliases (awesome-gh-aliases)
 

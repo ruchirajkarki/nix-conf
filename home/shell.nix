@@ -187,20 +187,19 @@
     urldecode = "python3 -c 'import sys, urllib.parse as ul; print(ul.unquote_plus(sys.stdin.read()))'";
     urlencode = "python3 -c 'import sys, urllib.parse as ul; print(ul.quote_plus(sys.stdin.read()))'";
 
-    # Git aliases
+    # Git aliases (canonical aliases live in home/git.nix; `g` forwards to git)
+    g = "git";
+    gst = "git st";
     gs = "git stash";
-    gc = "git checkout";
+    gsw = "git switch";
+    gswc = "git switch -c";
     gpl = "git pull";
-    gps = "git push";
-    gcmsg = "git commit -m";
-    gbr = "git branch";
-    gdf = "git diff";
     gplr = "git pull --rebase";
-    gcm = "git checkout main";
-    gcd = "git checkout dev";
-    gct = "git checkout testing";
-    gcs = "git checkout staging";
-    gcb = "git checkout -b";
+    gps = "git push";
+    gpf = "git pf";
+    gcmsg = "git commit -m";
+    gdf = "git diff";
+    glg = "git lg";
 
     # Github CLI aliases
     pr-create = "gh pr create --fill-verbose --editor --base";

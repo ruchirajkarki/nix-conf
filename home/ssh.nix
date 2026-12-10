@@ -26,7 +26,7 @@
     Include ~/.ssh/config.local
 
     ${lib.concatStringsSep "\n" (lib.mapAttrsToList hostBlock
-      (lib.filterAttrs (_: h: h ? tailscaleName) hosts))}'';
+        (lib.filterAttrs (_: h: h ? tailscaleName) hosts))}'';
 in {
   home.activation.sshConfig = lib.hm.dag.entryAfter ["writeBoundary"] ''
     ssh_dir="$HOME/.ssh"

@@ -3,16 +3,15 @@
   host,
   ...
 }: {
-  # `programs.git` will generate the config file: ~/.config/git/config
-  # to make git use this config file, `~/.gitconfig` should not exist!
-  #
-  #    https://git-scm.com/docs/git-config#Documentation/git-config.txt---global
+  # `programs.git` generates ~/.config/git/config; remove ~/.gitconfig so Git
+  # doesn't ignore XDG config. Machine-specific git settings (e.g. WSL
+  # credential helper in home/wsl.nix) must be declared in Nix.
+  # https://git-scm.com/docs/git-config#Documentation/git-config.txt---global
   home.activation.removeExistingGitconfig = lib.hm.dag.entryBefore ["checkLinkTargets"] ''
     rm -f ~/.gitconfig
   '';
 
   programs.git = {
-    # enables and configures Git
     enable = true;
     lfs.enable = true;
 
@@ -23,208 +22,139 @@
       };
 
       init.defaultBranch = "main";
-      push.autoSetupRemote = true;
+      push = {
+        autoSetupRemote = true;
+        default = "current";
+      };
       pull.rebase = true;
+      fetch = {
+        prune = true;
+        pruneTags = true;
+      };
+      rebase = {
+        autoStash = true;
+        autoSquash = true;
+        updateRefs = true;
+      };
+      rerere = {
+        enabled = true;
+        autoupdate = true;
+      };
+      branch.sort = "-committerdate";
+      tag.sort = "version:refname";
+      diff = {
+        algorithm = "histogram";
+        colorMoved = "default";
+      };
+      merge.conflictStyle = "zdiff3";
+      help.autocorrect = "prompt";
 
+      # Curated git aliases across 8 categories. Avoids names already provided
+      # as binaries by git-extras (root, wip, unwip, undo, sync, info, summary,
+      # ignore, effort, lock, release, alias, cp, etc.) so nothing is shadowed.
       alias = {
-        # gitalias v0.x - Essential goal of Gitalias is to turns git command
-        # into shortest possible sequence of characters (an alias) where the
-        # alias does not have to be remembered but it can be mnemotechnically
-        # derived from the full command.
-        # https://github.com/ruchirajkarki/gitalias
+        # 1. Status & Diff
+        st = "status -sb";
+        s = "status -s";
+        d = "diff";
+        df = "diff";
+        ds = "diff --staged";
+        dc = "diff --cached";
+        dt = "difftool";
+        dstat = "diff --stat";
 
-        # add
+        # 2. Branch, Switch & Cleanup
+        sw = "switch";
+        swc = "switch -c";
+        co = "checkout";
+        cob = "checkout -b";
+        br = "branch";
+        bra = "branch -a";
+        brd = "branch -d";
+        brdf = "branch -D";
+        default = ''!git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@' || { git show-ref --verify --quiet refs/heads/main && echo main || { git show-ref --verify --quiet refs/heads/develop && echo develop || { git show-ref --verify --quiet refs/heads/development && echo development || echo master; }; }; }'';
+        swdef = ''!git switch "$(git default)"'';
+        swm = "switch main";
+        swd = "switch dev";
+        swdev = "switch develop";
+        swdv = "switch development";
+        swt = "switch testing";
+        sws = "switch staging";
+        swp = "switch production";
+        gone = "!git fetch --prune && git branch -vv | awk '/: gone]/{print $1}' | while IFS= read -r b; do [ -n \"$b\" ] && git branch -d \"$b\"; done";
+        gonef = "!git fetch --prune && git branch -vv | awk '/: gone]/{print $1}' | while IFS= read -r b; do [ -n \"$b\" ] && git branch -D \"$b\"; done";
+
+        # 3. Stage, Commit, Fixup & Recovery
         a = "add";
         aa = "add --all";
-        ai = "add --interactive";
         ap = "add --patch";
-        au = "add --update";
-
-        # branch
-        b = "branch";
-        ba = "branch --all";
-        bav = "branch --all --verbose";
-        bavv = "branch --all -vv";
-        bc = "branch --copy";
-        bd = "branch --delete";
-        bdd = "branch -D";
-        bdf = "branch --delete --force";
-        bm = "branch --move";
-        bmm = "branch -M";
-        br = "branch --remotes";
-        brv = "branch --remotes --verbose";
-        buu = "branch --unset-upstream";
-        bv = "branch --verbose";
-        bvv = "branch -vv";
-
-        # commit
-        c = "commit";
-        ca = "commit --all";
-        cam = "commit --all --message";
+        unstage = "restore --staged --";
+        discard = "restore --";
+        ci = "commit";
         cm = "commit --message";
+        cam = "commit --all --message";
+        amend = "commit --amend --no-edit";
+        amendm = "commit --amend --message";
+        fixup = "commit --fixup";
+        uncommit = "reset --soft HEAD~1";
+        pick = "cherry-pick";
+        pickc = "cherry-pick --continue";
+        picka = "cherry-pick --abort";
 
-        # diff
-        d = "diff";
-        dc = "diff --cached";
-        dfi = "diff --full-index";
-        dno = "diff --name-only";
-        dns = "diff --name-status";
-        ds = "diff --stat";
+        # 4. Logs, History & Search
+        lg = "log --graph --pretty=format:'%C(yellow)%h%Creset -%C(auto)%d%Creset %s %C(green)(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit";
+        lga = "log --all --graph --pretty=format:'%C(yellow)%h%Creset -%C(auto)%d%Creset %s %C(green)(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit";
+        l = "log --oneline -n 20";
+        ls = "log --pretty=format:'%C(yellow)%h%C(auto)%d %Creset%s %C(blue)[%cn]' --decorate -n 25";
+        ll = "log --pretty=format:'%C(yellow)%h%C(auto)%d %Creset%s %C(blue)[%cn]' --decorate --numstat -n 15";
+        last = "log -1 HEAD --stat";
+        who = "shortlog -sn --no-merges";
+        search = "log -S";
 
-        # rebase
-        e = "rebase";
-        ea = "rebase --abort";
-        ec = "rebase --continue";
-        ei = "rebase --interactive";
-        em = "rebase main";
-        ed = "rebase dev";
-        et = "rebase testing";
-        ep = "rebase production";
-        eo = "rebase --onto";
-        es = "rebase --skip";
-
-        # fetch
-        f = "fetch";
-        fa = "fetch --all";
-        ft = "fetch --tags";
-
-        # log
-        g = "log";
-        ga = "log --all";
-        gag = "log --all --grep";
-        gf = "log --follow";
-        gg = "log --grep";
-        gmc = "log --max-count";
-        go = "log --oneline";
-        gop = "log --oneline --patch";
-        gopmc = "log --oneline --patch --max-count";
-        gp = "log --patch";
-        gpmc = "log --patch --max-count";
-        gs = "log --stat";
-
-        # stash
-        h = "stash";
-        ha = "stash apply";
-        hc = "stash clear";
-        hd = "stash drop";
-        hl = "stash list";
-        hp = "stash pop";
-        hs = "stash show";
-
-        # config
-        i = "config";
-        ie = "config --edit";
-        ig = "config --global";
-        ieg = "config --edit --global";
-        il = "config --list";
-        is = "config --system";
-
-        # clone
-        k = "clone";
-        kb = "clone --branch";
-        kd = "clone --depth";
-        krs = "clone --recurse-submodules";
-
-        # pull
-        l = "pull";
-        la = "pull --all";
-        ld = "pull --depth";
-        ldr = "pull --dry-run";
-        lnt = "pull --no-tags";
-        lp = "pull --prune";
-        lq = "pull --quiet";
-        lr = "pull --rebase";
-        lv = "pull --verbose";
-
-        # merge
-        m = "merge";
-        ma = "merge --abort";
-        mc = "merge --continue";
-        mm = "merge main";
-        md = "merge dev";
-        mt = "merge testing";
-        mp = "merge production";
-        mnc = "merge --no-commit";
-        mncs = "merge --no-commit --squash";
-        ms = "merge --squash";
-
-        # clean
-        n = "clean";
-        ndr = "clean --dry-run";
-        nddr = "clean -d --dry-run";
-        ndf = "clean -d --force";
-        nf = "clean --force";
-        nfdr = "clean --force --dry-run";
-        ni = "clean --interactive";
-        nq = "clean --quiet";
-        nx = "clean -x";
-        nxdr = "clean -x --dry-run";
-
-        # remote
-        o = "remote";
-        ov = "remote --verbose";
-        oa = "remote add";
-        oao = "remote add origin";
-        opo = "remote prune origin";
-        opodr = "remote prune origin --dry-run";
-        osh = "remote set-head";
-
-        # push
+        # 5. Fetch, Pull, Push, Rebase & Sync
+        f = "fetch --all --prune";
+        pl = "pull";
+        plr = "pull --rebase";
         p = "push";
-        pa = "push --all";
-        pasuo = "push --all --set-upstream origin";
-        pd = "push --delete";
-        pdo = "push --delete origin";
-        pf = "push --force";
-        pfwl = "push --force-with-lease";
-        po = "push origin";
-        pot = "push origin tag";
-        psuo = "push --set-upstream origin";
-        pt = "push --tags";
+        pu = "push -u origin HEAD";
+        pf = "push --force-with-lease --force-if-includes";
+        pfwl = "push --force-with-lease --force-if-includes";
+        rb = "rebase";
+        rbi = "rebase --interactive";
+        rbc = "rebase --continue";
+        rba = "rebase --abort";
+        rbs = "rebase --skip";
+        rom = ''!git fetch origin --prune && git rebase "origin/$(git default)"'';
+        up = "!git pull --rebase --prune && git push";
 
-        # restore
-        r = "restore";
-        rs = "restore --staged";
+        # 6. Stash, Worktree & Bisect
+        sh = "stash";
+        sha = "stash apply";
+        shl = "stash list";
+        shp = "stash pop";
+        shd = "stash drop";
+        shs = "stash show -p";
+        wt = "worktree";
+        wta = "worktree add";
+        wtl = "worktree list";
+        wtr = "worktree remove";
+        wtp = "worktree prune";
+        wtnew = ''!f() { git worktree add "../$1" "$1" 2>/dev/null || git worktree add "../$1" -b "$1"; }; f'';
+        bs = "bisect";
+        bsb = "bisect bad";
+        bsg = "bisect good";
+        bsr = "bisect reset";
 
-        # switch
-        s = "switch";
-        sc = "switch --create";
-        sdc = "switch --discard-changes";
-        sf = "switch --force";
-        sfc = "switch --force-create";
-        sm = "switch main";
-        sd = "switch dev";
-        st = "switch testing";
-        sp = "switch production";
+        # 7. Interactive fzf + delta Pickers
+        fsw = ''!b=$(git branch --sort=-committerdate --format='%(refname:short)' | fzf --height=40% --reverse --preview='git log -n 15 --oneline --color=always {}') && [ -n "$b" ] && git switch "$b"'';
+        flog = "!git log --oneline --color=always | fzf --ansi --no-sort --reverse --preview='echo {} | cut -d\" \" -f1 | xargs -I% git show --color=always % | delta' --bind='enter:execute(echo {} | cut -d\" \" -f1 | xargs -I% git show --color=always % | delta | less -R)'";
+        ffix = ''!sha=$(git log -n 30 --oneline --color=always | fzf --ansi --no-sort --reverse --preview='echo {} | cut -d" " -f1 | xargs -I% git show --stat --color=always %' | cut -d' ' -f1) && [ -n "$sha" ] && git commit --fixup "$sha"'';
+        fsh = ''!s=$(git stash list | fzf --reverse --preview='echo {} | cut -d: -f1 | xargs -I% git stash show -p --color=always % | delta' | cut -d: -f1) && [ -n "$s" ] && git stash apply "$s"'';
 
-        # reset
-        t = "reset";
-        th = "reset --hard";
-        tm = "reset --mixed";
-        ts = "reset --soft";
-
-        # status
-        u = "status";
-        uss = "status --show-stash";
-        uuf = "status --untracked-files";
-        uv = "status --verbose";
-
-        # revert
-        v = "revert";
-        va = "revert --abort";
-        vc = "revert --continue";
-        vnc = "revert --no-commit";
-        vq = "revert --quit";
-        vs = "revert --skip";
-
-        # cherry-pick
-        y = "cherry-pick";
-        ync = "cherry-pick --no-commit";
-
-        # custom aliases (existing)
-        ls = "log --pretty=format:\"%C(yellow)%h%Cred%d\\\\ %Creset%s%Cblue\\\\ [%cn]\" --decorate";
-        ll = "log --pretty=format:\"%C(yellow)%h%Cred%d\\\\ %Creset%s%Cblue\\\\ [%cn]\" --decorate --numstat";
-        amend = "commit --amend -m";
+        # 8. Meta & Submodules
+        aliases = "!git config --get-regexp '^alias\\.' | sed 's/^alias\\.//; s/ / = /' | sort";
+        clean-dry = "clean -nd";
+        subup = "submodule update --init --recursive";
         update = "submodule update --init --recursive";
         foreach = "submodule foreach";
       };

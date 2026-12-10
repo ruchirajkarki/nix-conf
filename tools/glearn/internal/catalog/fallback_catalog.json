@@ -1,0 +1,15 @@
+{
+  "generated_by": "fallback",
+  "items": [
+    {
+      "id": "git-alias:st",
+      "command": "git st",
+      "expansion": "git status -sb",
+      "layer": "git-alias",
+      "category": "Status & Diff",
+      "summary": "Compact branch + file status",
+      "when_to_use": "First command before staging, switching, or committing.",
+      "example": "git st"
+    }
+  ]
+}
