@@ -10,7 +10,7 @@ $(grep -E '^  [#+~-]' "$LAB_ROOT/.plan" | head -8)"
   fail "tofu plan errors:
 $(tail -8 "$LAB_ROOT/.plan")"
 }
-in_state() { tofu state list 2>/dev/null | grep -qxF "$1"; }
+in_state() { local st; st=$(tofu state list 2>/dev/null) || return 1; grep -qxF "$1" <<<"$st"; }
 [ -d .terraform ] || fail "Run tofu init first"
 in_state local_file.motd || fail "local_file.motd isn't in the state yet: run tofu apply"
 [ "$(cat motd.txt 2>/dev/null)" = "managed by tofu" ] || fail "motd.txt should contain exactly: managed by tofu"
