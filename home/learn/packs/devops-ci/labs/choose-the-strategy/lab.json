@@ -1,0 +1,12 @@
+{
+  "title": "Choose the Deployment Strategy",
+  "difficulty": "Beginner",
+  "category": "Deployment strategies",
+  "goal": "Read the 5 scenarios in work/scenarios.txt and write the best-fitting strategy for each in work/answer.txt, one per line: recreate, rolling, blue-green, canary or feature-flag.",
+  "hints": [
+    "learn devops-ci read 3 has the comparison table",
+    "instant switch back = blue-green; small % of real traffic = canary"
+  ],
+  "order": 5,
+  "workdir": "work"
+}

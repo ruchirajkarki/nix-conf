@@ -1,0 +1,14 @@
+{
+  "title": "Lock Down a Deploy Workflow",
+  "difficulty": "Advanced",
+  "category": "Security",
+  "goal": "work/.github/workflows/deploy.yml works but is dangerous: write-all permissions, a long-lived AWS key from secrets, and a third-party action on a movable tag. Fix it: top-level permissions contents: read only; the deploy job gets id-token: write (and contents: read) and uses OIDC via role-to-assume arn:aws:iam::123456789012:role/deploy instead of access keys; pin aws-actions/configure-aws-credentials to the full SHA dc15517bef6b1d2dbba9c6871a971c61ecfbc08e (that's v6.3.2). Keep it actionlint-clean.",
+  "hints": [
+    "permissions:\\n  contents: read   (top level)",
+    "deploy:\\n  permissions:\\n    contents: read\\n    id-token: write",
+    "with:\\n  role-to-assume: arn:aws:iam::123456789012:role/deploy\\n  aws-region: us-east-1",
+    "uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2"
+  ],
+  "order": 4,
+  "workdir": "work"
+}

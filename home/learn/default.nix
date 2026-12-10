@@ -42,6 +42,8 @@
     devops-scripting = import ./packs/devops-scripting args;
     devops-web = import ./packs/devops-web args;
     devops-containers = import ./packs/devops-containers args;
+    devops-ci = import ./packs/devops-ci args;
+    devops-iac = import ./packs/devops-iac args;
   };
 
   # Build one pack directory and fail the build if `learn check` finds

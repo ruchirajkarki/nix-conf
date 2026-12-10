@@ -1,0 +1,14 @@
+{
+  "title": "Many Sites with for_each",
+  "difficulty": "Intermediate",
+  "category": "Language",
+  "goal": "work/variables.tf defines a map variable sites (name -> port). In main.tf, write ONE resource local_file.site that uses for_each over var.sites to create sites/<name>.conf containing port=<port> for every entry. Apply it.",
+  "hints": [
+    "for_each = var.sites",
+    "filename = \"${path.module}/sites/${each.key}.conf\"",
+    "content  = \"port=${each.value}\\n\"",
+    "tofu state list shows local_file.site[\"shop\"] ..."
+  ],
+  "order": 4,
+  "workdir": "work"
+}

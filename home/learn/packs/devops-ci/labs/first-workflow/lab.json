@@ -1,0 +1,12 @@
+{
+  "title": "Write Your First Workflow",
+  "difficulty": "Beginner",
+  "category": "Workflow syntax",
+  "goal": "Create work/.github/workflows/ci.yml: it runs on pushes to main and on every pull request, with one job named test on ubuntu-latest that checks out the code and runs `make test`. It must pass actionlint (run `actionlint` inside work/).",
+  "hints": [
+    "on:\\n  push:\\n    branches: [main]\\n  pull_request:",
+    "jobs:\\n  test:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - uses: actions/checkout@v7\\n      - run: make test"
+  ],
+  "order": 1,
+  "workdir": "work"
+}

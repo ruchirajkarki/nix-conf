@@ -1,0 +1,296 @@
+track = "devops"
+stage = 6
+title = "CI/CD with GitHub Actions"
+description = "Pipelines that build, test and deploy every change: workflow syntax, caching and matrices, secrets and least privilege, and deployment strategies that make shipping safe."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "syntax"
+label = "Workflow syntax"
+
+[[layers]]
+id = "cmd"
+label = "Command"
+
+[[items]]
+id = "concept:pipeline"
+command = "Pipeline"
+expansion = "automated stages every change passes: build -> test -> package -> deploy"
+layer = "concept"
+category = "Concepts"
+summary = "The automated path from commit to production"
+when_to_use = "Every repo that ships: the pipeline is the only way to production."
+example = "lint -> unit tests -> build image -> deploy staging -> deploy prod"
+
+[[items]]
+id = "concept:ci-cd"
+command = "CI / CD"
+expansion = "CI: merge and verify often. CD: always releasable (delivery) or auto-released (deployment)"
+layer = "concept"
+category = "Concepts"
+summary = "What CI and the two CDs mean"
+when_to_use = "Explaining which part of the pipeline you're automating next."
+example = "PR checks = CI; main auto-deploys = continuous deployment"
+
+[[items]]
+id = "concept:trunk-based"
+command = "Trunk-based development"
+expansion = "everyone merges small changes to main (trunk) at least daily; short-lived branches"
+layer = "concept"
+category = "Concepts"
+summary = "Branching strategy that makes CI work"
+when_to_use = "Avoiding month-long branches and painful merges."
+example = "feature flags hide unfinished work on main"
+
+[[items]]
+id = "gha:location"
+command = ".github/workflows/*.yml"
+expansion = "where GitHub Actions looks for workflow files"
+layer = "syntax"
+category = "Workflow syntax"
+summary = "Where workflow files live"
+when_to_use = "Creating your first pipeline."
+example = ".github/workflows/ci.yml"
+
+[[items]]
+id = "gha:on"
+command = "on: push / pull_request / workflow_dispatch / schedule"
+expansion = "events that trigger a workflow (with branch/path filters)"
+layer = "syntax"
+category = "Workflow syntax"
+summary = "Choose when a workflow runs"
+when_to_use = "PR checks on pull_request; deploys on push to main; manual runs with workflow_dispatch."
+example = "on:\\n  push:\\n    branches: [main]\\n  pull_request:"
+
+[[items]]
+id = "gha:jobs"
+command = "jobs: <id>: runs-on: ubuntu-latest"
+expansion = "each job runs on a fresh runner; jobs run in parallel unless linked with needs"
+layer = "syntax"
+category = "Workflow syntax"
+summary = "Define the jobs and where they run"
+when_to_use = "Separating lint, test and deploy."
+example = "jobs:\\n  test:\\n    runs-on: ubuntu-latest"
+
+[[items]]
+id = "gha:steps"
+command = "steps: - uses: owner/action@ref / - run: cmd"
+expansion = "a step either uses an action or runs a shell command"
+layer = "syntax"
+category = "Workflow syntax"
+summary = "The individual actions inside a job"
+when_to_use = "Checkout, set up the toolchain, then run your commands."
+example = "- uses: actions/checkout@v7\\n- run: make test"
+
+[[items]]
+id = "gha:checkout"
+command = "actions/checkout"
+expansion = "clones your repository into the runner (jobs start empty)"
+layer = "syntax"
+category = "Workflow syntax"
+summary = "Get the code into the job"
+when_to_use = "First step of almost every job."
+example = "- uses: actions/checkout@v7"
+
+[[items]]
+id = "gha:needs"
+command = "needs: [build, test]"
+expansion = "make a job wait for others and run only if they succeed"
+layer = "syntax"
+category = "Workflow syntax"
+summary = "Order jobs into stages"
+when_to_use = "Deploy only after tests pass."
+example = "deploy:\\n  needs: test"
+
+[[items]]
+id = "gha:matrix"
+command = "strategy: matrix: node: [20, 22]"
+expansion = "run the same job once per combination of values"
+layer = "syntax"
+category = "Speed"
+summary = "Test across versions or platforms in parallel"
+when_to_use = "Libraries supporting several runtime versions."
+example = "strategy:\\n  matrix:\\n    os: [ubuntu-latest, macos-latest]"
+
+[[items]]
+id = "gha:cache"
+command = "cache dependencies (actions/cache, setup-* cache:)"
+expansion = "restore ~/.npm, ~/.cache/pip etc. keyed by the lockfile hash"
+layer = "syntax"
+category = "Speed"
+summary = "Stop reinstalling dependencies on every run"
+when_to_use = "Slow pipelines; setup-node/python have a built-in `cache:` input."
+example = "- uses: actions/setup-node@v7\\n  with:\\n    node-version: 22\\n    cache: npm"
+
+[[items]]
+id = "gha:artifacts"
+command = "actions/upload-artifact / download-artifact"
+expansion = "pass build outputs between jobs or keep them after the run"
+layer = "syntax"
+category = "Workflow syntax"
+summary = "Share files between jobs"
+when_to_use = "Build once in one job, deploy the same files in another."
+example = "- uses: actions/upload-artifact@v7\\n  with: { name: dist, path: dist/ }"
+
+[[items]]
+id = "gha:secrets"
+command = "${{ secrets.NAME }}"
+expansion = "encrypted repository/environment secrets, masked in logs"
+layer = "syntax"
+category = "Security"
+summary = "Use credentials in a workflow without committing them"
+when_to_use = "API tokens, deploy keys. Never echo them or pass them to untrusted code."
+example = "env:\\n  API_TOKEN: ${{ secrets.API_TOKEN }}"
+
+[[items]]
+id = "gha:permissions"
+command = "permissions: contents: read"
+expansion = "scope the automatic GITHUB_TOKEN; set the minimum at the top, widen per job"
+layer = "syntax"
+category = "Security"
+summary = "Least privilege for the workflow token"
+when_to_use = "Every workflow; default token permissions are often too broad."
+example = "permissions:\\n  contents: read"
+
+[[items]]
+id = "gha:oidc"
+command = "permissions: id-token: write + cloud role"
+expansion = "the job gets a short-lived OIDC token the cloud trades for temporary credentials"
+layer = "syntax"
+category = "Security"
+summary = "Deploy to a cloud without storing long-lived keys"
+when_to_use = "AWS/GCP/Azure deploys: no access keys in secrets."
+example = "- uses: aws-actions/configure-aws-credentials@v6\\n  with: { role-to-assume: arn:aws:iam::123:role/deploy, aws-region: us-east-1 }"
+
+[[items]]
+id = "gha:pin-sha"
+command = "uses: owner/action@<40-char SHA> # v1.2.3"
+expansion = "pin third-party actions to a full commit SHA, not a movable tag"
+layer = "syntax"
+category = "Security"
+summary = "Protect the pipeline from a compromised action tag"
+when_to_use = "Supply-chain safety: a tag can be re-pointed at malicious code; a SHA can't."
+example = "uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2"
+
+[[items]]
+id = "gha:environments"
+command = "environment: production"
+expansion = "named target with its own secrets, required reviewers and wait timers"
+layer = "syntax"
+category = "Deploying"
+summary = "Gate deployments with approvals"
+when_to_use = "A human approves production while staging deploys automatically."
+example = "deploy:\\n  environment: production"
+
+[[items]]
+id = "gha:concurrency"
+command = "concurrency: { group: deploy-prod, cancel-in-progress: false }"
+expansion = "allow only one run per group at a time"
+layer = "syntax"
+category = "Deploying"
+summary = "Stop two deploys racing each other"
+when_to_use = "Deploy workflows; cancel superseded PR runs with cancel-in-progress: true."
+example = "concurrency:\\n  group: ${{ github.workflow }}-${{ github.ref }}\\n  cancel-in-progress: true"
+
+[[items]]
+id = "gha:reusable"
+command = "on: workflow_call / uses: ./.github/workflows/x.yml"
+expansion = "reusable workflow called by other workflows"
+layer = "syntax"
+category = "Workflow syntax"
+summary = "Share one pipeline across repos or workflows"
+when_to_use = "Many services with the same build/deploy steps."
+example = "jobs:\\n  ci:\\n    uses: org/.github/.github/workflows/node-ci.yml@main"
+
+[[items]]
+id = "cmd:actionlint"
+command = "actionlint"
+expansion = "lint workflow files: syntax, expressions, runner labels, shellcheck on run: blocks"
+layer = "cmd"
+category = "Tooling"
+summary = "Catch workflow mistakes before pushing"
+when_to_use = "Pre-commit and in CI itself."
+example = "actionlint .github/workflows/ci.yml"
+
+[[items]]
+id = "concept:branch-protection"
+command = "Branch protection / required checks"
+expansion = "main can only change via PR with passing checks and reviews"
+layer = "concept"
+category = "Concepts"
+summary = "Make CI mandatory"
+when_to_use = "Without it, CI is a suggestion."
+example = "Require status check: test"
+
+[[items]]
+id = "concept:rolling"
+command = "Rolling deployment"
+expansion = "replace instances a few at a time with the new version"
+layer = "concept"
+category = "Deployment strategies"
+summary = "Gradually swap old instances for new ones"
+when_to_use = "Default in Kubernetes Deployments; no extra capacity needed."
+example = "maxUnavailable: 1, maxSurge: 1"
+
+[[items]]
+id = "concept:blue-green"
+command = "Blue-green deployment"
+expansion = "run the new version (green) beside the old (blue), switch all traffic at once, keep blue for instant rollback"
+layer = "concept"
+category = "Deployment strategies"
+summary = "Switch traffic between two full environments"
+when_to_use = "Releases needing instant rollback; costs double capacity briefly."
+example = "flip the load balancer / nginx upstream from blue to green"
+
+[[items]]
+id = "concept:canary"
+command = "Canary release"
+expansion = "send a small % of traffic to the new version, watch metrics, then increase"
+layer = "concept"
+category = "Deployment strategies"
+summary = "Limit the blast radius of a bad release"
+when_to_use = "High-traffic services where real traffic finds bugs tests missed."
+example = "5% -> 25% -> 100% while error rate stays flat"
+
+[[items]]
+id = "concept:feature-flags"
+command = "Feature flags"
+expansion = "ship code dark; turn features on per user/percent at runtime"
+layer = "concept"
+category = "Deployment strategies"
+summary = "Separate deploying code from releasing features"
+when_to_use = "Trunk-based teams merging unfinished work; instant kill switch."
+example = "if flags.enabled('new-checkout', user): ..."
+
+[[items]]
+id = "concept:rollback"
+command = "Rollback"
+expansion = "return to the last known-good version (redeploy old artifact, flip traffic back, disable flag)"
+layer = "concept"
+category = "Deployment strategies"
+summary = "Undo a bad release fast"
+when_to_use = "The fastest fix for a bad deploy is usually going back, not forward."
+example = "kubectl rollout undo deployment/web"
+
+[[items]]
+id = "concept:semver"
+command = "Semantic versioning"
+expansion = "MAJOR.MINOR.PATCH: breaking . feature . fix"
+layer = "concept"
+category = "Concepts"
+summary = "Version numbers that say what changed"
+when_to_use = "Tagging releases and images; deciding if an upgrade is safe."
+example = "v2.4.1 -> v2.5.0 adds a feature, no breakage"
+
+[[items]]
+id = "concept:build-once"
+command = "Build once, deploy many"
+expansion = "the exact artifact tested in CI is promoted to staging and prod; never rebuilt per environment"
+layer = "concept"
+category = "Concepts"
+summary = "Promote one artifact through environments"
+when_to_use = "Guaranteeing prod runs what was tested; config comes from the environment."
+example = "image shop@sha256:... goes staging -> prod"

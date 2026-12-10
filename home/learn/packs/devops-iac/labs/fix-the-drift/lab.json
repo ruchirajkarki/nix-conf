@@ -1,0 +1,13 @@
+{
+  "title": "Fix the Drift, Then Change It Properly",
+  "difficulty": "Intermediate",
+  "category": "State",
+  "goal": "work/ is already applied: it manages app.conf with workers=4. Someone hand-edited app.conf on the server. (1) Use tofu plan to see the drift and tofu apply to put the managed content back. (2) Then make the change the right way: set workers to 8 in main.tf and apply.",
+  "hints": [
+    "cat app.conf; tofu plan  (what does it want to do?)",
+    "tofu apply restores it",
+    "edit main.tf: workers=8, then plan + apply"
+  ],
+  "order": 3,
+  "workdir": "work"
+}

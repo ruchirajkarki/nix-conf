@@ -1,0 +1,12 @@
+{
+  "title": "Add a Matrix and a Cache",
+  "difficulty": "Intermediate",
+  "category": "Speed",
+  "goal": "work/.github/workflows/ci.yml tests a Node app on one version and reinstalls packages every run. Make the test job run on Node 20 and 22 with a matrix, and use actions/setup-node's built-in npm cache with node-version taken from the matrix. Keep it actionlint-clean.",
+  "hints": [
+    "strategy:\\n  matrix:\\n    node: [20, 22]",
+    "- uses: actions/setup-node@v7\\n  with:\\n    node-version: ${{ matrix.node }}\\n    cache: npm"
+  ],
+  "order": 2,
+  "workdir": "work"
+}

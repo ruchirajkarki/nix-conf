@@ -1,0 +1,12 @@
+{
+  "title": "Your First Apply",
+  "difficulty": "Beginner",
+  "category": "Workflow",
+  "goal": "In work/, write main.tf with a local_file resource named motd that creates motd.txt (next to main.tf) containing exactly `managed by tofu` and a newline. Then run tofu init, tofu plan and tofu apply.",
+  "hints": [
+    "resource \"local_file\" \"motd\" {\\n  filename = \"${path.module}/motd.txt\"\\n  content  = \"managed by tofu\\n\"\\n}",
+    "tofu init && tofu plan && tofu apply"
+  ],
+  "order": 1,
+  "workdir": "work"
+}

@@ -1,0 +1,14 @@
+{
+  "title": "Make a Module",
+  "difficulty": "Advanced",
+  "category": "Modules",
+  "goal": "Create a module in work/modules/site/ with variables name and port that creates sites/<name>.conf (under the root folder, use path.root) containing port=<port>, and outputs path. In work/main.tf call it twice: module shop (port 8080) and module blog (port 8081), and add an output shop_path from module.shop.path. Init and apply.",
+  "hints": [
+    "modules/site/main.tf: variable \"name\" {} variable \"port\" {} resource \"local_file\" \"conf\" { ... }",
+    "filename = \"${path.root}/sites/${var.name}.conf\"",
+    "module \"shop\" {\\n  source = \"./modules/site\"\\n  name   = \"shop\"\\n  port   = 8080\\n}",
+    "run tofu init again after adding modules"
+  ],
+  "order": 5,
+  "workdir": "work"
+}

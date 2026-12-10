@@ -1,0 +1,14 @@
+{
+  "title": "Fix the Broken Workflow",
+  "difficulty": "Intermediate",
+  "category": "Tooling",
+  "goal": "work/.github/workflows/deploy.yml has several mistakes that would only show up after pushing. Run actionlint in work/ and fix every problem. The intent: job build runs make build; job deploy runs after build succeeds and prints the commit SHA being deployed.",
+  "hints": [
+    "actionlint  (read each message and its line number)",
+    "a typo in a runner label",
+    "needs: must name an existing job",
+    "an expression is missing a closing brace"
+  ],
+  "order": 3,
+  "workdir": "work"
+}

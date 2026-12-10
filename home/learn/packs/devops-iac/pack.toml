@@ -1,0 +1,277 @@
+track = "devops"
+stage = 7
+title = "Infrastructure as Code: OpenTofu"
+description = "Declare infrastructure in code: providers and resources, plan/apply, variables and outputs, state and drift, for_each and modules. Same language as Terraform."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "hcl"
+label = "HCL"
+
+[[layers]]
+id = "cmd"
+label = "Command"
+
+[[items]]
+id = "concept:declarative"
+command = "Declarative vs imperative"
+expansion = "declarative: describe the end state, the tool works out the steps. Imperative: list the steps"
+layer = "concept"
+category = "Concepts"
+summary = "The core idea behind IaC tools"
+when_to_use = "Why `tofu apply` twice changes nothing the second time."
+example = "resource \"aws_s3_bucket\" \"site\" { bucket = \"shop-site\" }"
+
+[[items]]
+id = "concept:opentofu"
+command = "OpenTofu vs Terraform"
+expansion = "OpenTofu: open-source (MPL) fork of Terraform made after HashiCorp moved Terraform to the BSL in 2023; same language and workflow"
+layer = "concept"
+category = "Concepts"
+summary = "Why this track uses `tofu`"
+when_to_use = "Most Terraform knowledge transfers 1:1; nixpkgs ships OpenTofu, not unfree Terraform."
+example = "tofu plan  ==  terraform plan"
+
+[[items]]
+id = "hcl:provider"
+command = "provider"
+expansion = "plugin that talks to an API (aws, google, local, random, kubernetes)"
+layer = "hcl"
+category = "Language"
+summary = "The plugin that knows how to manage a kind of infrastructure"
+when_to_use = "Every config starts by choosing providers."
+example = "provider \"aws\" { region = \"us-east-1\" }"
+
+[[items]]
+id = "hcl:resource"
+command = "resource \"type\" \"name\" { ... }"
+expansion = "something OpenTofu creates and manages; addressed as type.name"
+layer = "hcl"
+category = "Language"
+summary = "Declare a piece of infrastructure"
+when_to_use = "Buckets, VMs, DNS records, files."
+example = "resource \"local_file\" \"motd\" { filename = \"motd.txt\" content = \"hi\" }"
+
+[[items]]
+id = "hcl:data"
+command = "data \"type\" \"name\" { ... }"
+expansion = "read existing infrastructure without managing it"
+layer = "hcl"
+category = "Language"
+summary = "Look up something that exists outside this config"
+when_to_use = "Finding the latest AMI or an existing VPC."
+example = "data \"aws_vpc\" \"main\" { default = true }"
+
+[[items]]
+id = "hcl:variable"
+command = "variable \"env\" { type = string default = \"staging\" }"
+expansion = "input parameter; set via -var, *.tfvars or TF_VAR_env"
+layer = "hcl"
+category = "Language"
+summary = "Parameterize a configuration"
+when_to_use = "Same code for staging and prod with different values."
+example = "tofu apply -var-file=prod.tfvars"
+
+[[items]]
+id = "hcl:output"
+command = "output \"url\" { value = ... }"
+expansion = "value printed after apply and readable by other configs/scripts"
+layer = "hcl"
+category = "Language"
+summary = "Expose results of an apply"
+when_to_use = "Printing an IP or URL; `tofu output -raw url` in scripts."
+example = "tofu output -raw bucket_name"
+
+[[items]]
+id = "hcl:locals"
+command = "locals { name = \"${var.env}-shop\" }"
+expansion = "named expressions to avoid repeating yourself"
+layer = "hcl"
+category = "Language"
+summary = "Compute a value once and reuse it"
+when_to_use = "Naming conventions and tags."
+example = "local.name"
+
+[[items]]
+id = "hcl:for-each"
+command = "for_each = var.sites"
+expansion = "create one instance per map key or set element, addressed as type.name[\"key\"]"
+layer = "hcl"
+category = "Language"
+summary = "Create many similar resources from a map"
+when_to_use = "One DNS record or bucket per site."
+example = "for_each = toset([\"shop\", \"blog\"])"
+
+[[items]]
+id = "hcl:count"
+command = "count = 3"
+expansion = "create N copies, addressed by index [0], [1]..."
+layer = "hcl"
+category = "Language"
+summary = "Create a fixed number of copies"
+when_to_use = "Simple N-of-something; prefer for_each when items have names (removing one doesn't shift the rest)."
+example = "count = var.replicas"
+
+[[items]]
+id = "hcl:module"
+command = "module \"site\" { source = \"./modules/site\" ... }"
+expansion = "call a reusable folder of .tf files with inputs and outputs"
+layer = "hcl"
+category = "Modules"
+summary = "Reuse a set of resources as one unit"
+when_to_use = "The same 'site' (bucket + DNS + cert) for every app."
+example = "module \"blog\" { source = \"./modules/site\" name = \"blog\" }"
+
+[[items]]
+id = "hcl:lifecycle"
+command = "lifecycle { prevent_destroy = true }"
+expansion = "meta-arguments: prevent_destroy, create_before_destroy, ignore_changes"
+layer = "hcl"
+category = "Language"
+summary = "Change how OpenTofu replaces or protects a resource"
+when_to_use = "Protect a production database from an accidental destroy."
+example = "lifecycle { create_before_destroy = true }"
+
+[[items]]
+id = "hcl:depends-on"
+command = "depends_on = [aws_iam_role_policy.x]"
+expansion = "explicit ordering when there's no reference between resources"
+layer = "hcl"
+category = "Language"
+summary = "Force ordering OpenTofu can't infer"
+when_to_use = "Rarely needed: references (a.b.id) create dependencies automatically."
+example = "depends_on = [null_resource.migrate]"
+
+[[items]]
+id = "cmd:init"
+command = "tofu init"
+expansion = "download providers and modules, configure the backend"
+layer = "cmd"
+category = "Workflow"
+summary = "Prepare a working directory"
+when_to_use = "First run, and after adding providers/modules or changing the backend."
+example = "tofu init -upgrade"
+
+[[items]]
+id = "cmd:plan"
+command = "tofu plan"
+expansion = "show what apply would create (+), change (~) or destroy (-), without changing anything"
+layer = "cmd"
+category = "Workflow"
+summary = "Preview changes"
+when_to_use = "Always before apply; attach plans to PRs for review."
+example = "tofu plan -out=tfplan"
+
+[[items]]
+id = "cmd:apply"
+command = "tofu apply"
+expansion = "make real infrastructure match the configuration"
+layer = "cmd"
+category = "Workflow"
+summary = "Apply the planned changes"
+when_to_use = "After reviewing the plan; -auto-approve only in automation."
+example = "tofu apply tfplan"
+
+[[items]]
+id = "cmd:destroy"
+command = "tofu destroy"
+expansion = "delete everything this configuration manages"
+layer = "cmd"
+category = "Workflow"
+summary = "Tear down all managed resources"
+when_to_use = "Throwaway environments, labs."
+example = "tofu destroy -auto-approve"
+caution = "Destroys real resources; production configs should use prevent_destroy."
+
+[[items]]
+id = "cmd:fmt-validate"
+command = "tofu fmt / tofu validate"
+expansion = "format .tf files canonically / check the config is valid"
+layer = "cmd"
+category = "Workflow"
+summary = "Keep configs tidy and correct"
+when_to_use = "In CI on every PR: fmt -check and validate."
+example = "tofu fmt -check -recursive && tofu validate"
+
+[[items]]
+id = "concept:state"
+command = "State"
+expansion = "terraform.tfstate: maps each resource address to the real object's ID and attributes"
+layer = "concept"
+category = "State"
+summary = "How OpenTofu remembers what it manages"
+when_to_use = "Losing or corrupting state means OpenTofu forgets your infrastructure."
+example = "tofu state list"
+
+[[items]]
+id = "concept:remote-state"
+command = "Remote state + locking"
+expansion = "state stored in a shared backend (S3, GCS, Postgres) with a lock so two applies can't race"
+layer = "concept"
+category = "State"
+summary = "Share state safely across a team and CI"
+when_to_use = "Any config more than one person or a pipeline applies."
+example = "backend \"s3\" { bucket = \"tf-state\" key = \"shop/prod.tfstate\" use_lockfile = true }"
+
+[[items]]
+id = "concept:state-secrets"
+command = "State contains secrets"
+expansion = "state stores attribute values, including passwords and keys, in plain text"
+layer = "concept"
+category = "State"
+summary = "Why state must be protected"
+when_to_use = "Never commit terraform.tfstate; encrypt the backend and restrict access."
+example = ".gitignore: *.tfstate*  .terraform/"
+
+[[items]]
+id = "cmd:state-list"
+command = "tofu state list / show"
+expansion = "list managed resource addresses / show one resource's attributes"
+layer = "cmd"
+category = "State"
+summary = "Inspect what OpenTofu manages"
+when_to_use = "Debugging: is it in state? which ID?"
+example = "tofu state show local_file.motd"
+
+[[items]]
+id = "concept:drift"
+command = "Drift"
+expansion = "real infrastructure changed outside OpenTofu (console click, manual edit)"
+layer = "concept"
+category = "State"
+summary = "When reality no longer matches the code"
+when_to_use = "plan shows unexpected changes; apply puts it back, or update the code to match."
+example = "tofu plan -refresh-only"
+
+[[items]]
+id = "cmd:import"
+command = "tofu import / import block"
+expansion = "bring an existing resource under management without recreating it"
+layer = "cmd"
+category = "State"
+summary = "Adopt infrastructure created by hand"
+when_to_use = "Migrating click-ops resources to code."
+example = "import { to = aws_s3_bucket.site  id = \"shop-site\" }"
+
+[[items]]
+id = "concept:lockfile"
+command = ".terraform.lock.hcl"
+expansion = "records exact provider versions and checksums; commit it"
+layer = "concept"
+category = "Workflow"
+summary = "Pin provider versions for everyone"
+when_to_use = "Reproducible plans across machines and CI."
+example = "git add .terraform.lock.hcl"
+
+[[items]]
+id = "concept:nix-iac"
+command = "Nix as IaC"
+expansion = "your nix-conf declares packages, dotfiles and services for 4 machines; `nd` is your apply"
+layer = "concept"
+category = "Concepts"
+summary = "IaC you already use"
+when_to_use = "Tofu manages cloud APIs; Nix manages machines' software and config. Many teams use both."
+example = "make check == plan-like validation"

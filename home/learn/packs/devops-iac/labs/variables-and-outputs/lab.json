@@ -1,0 +1,14 @@
+{
+  "title": "Variables and Outputs",
+  "difficulty": "Beginner",
+  "category": "Language",
+  "goal": "work/main.tf hardcodes the environment. Refactor it: add a variable env (default \"staging\"), name the file ${var.env}.conf with content env=<env>, and add an output config_path with the file's path. Then apply it for production with the provided prod.tfvars, so prod.conf exists and `tofu output -raw config_path` points at it.",
+  "hints": [
+    "variable \"env\" {\\n  type    = string\\n  default = \"staging\"\\n}",
+    "filename = \"${path.module}/${var.env}.conf\"",
+    "output \"config_path\" { value = local_file.config.filename }",
+    "tofu apply -var-file=prod.tfvars"
+  ],
+  "order": 2,
+  "workdir": "work"
+}
