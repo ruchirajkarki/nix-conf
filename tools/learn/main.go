@@ -4,8 +4,11 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -55,6 +58,8 @@ func run(args []string) error {
 				return fmt.Errorf("usage: learn check [--strict] <pack-dir>...")
 			}
 			return checkDirs(dirs, strict)
+		case "game", "games":
+			return runGame(args[1:])
 		}
 	}
 
@@ -253,8 +258,40 @@ func printPacks(packs []*pack.Pack) error {
 			dimStyle.Render(stage), cmdStyle.Render(p.ID), p.Title, mastered, len(p.Items), due,
 			len(prog.LabsCompleted), len(labs), len(prog.LessonsRead), lessons)
 	}
+	ws := gamesWorkspace()
+	if entries, err := os.ReadDir(ws); err == nil {
+		var games []struct{ id, title, domain string }
+		for _, e := range entries {
+			if !e.IsDir() {
+				continue
+			}
+			data, err := os.ReadFile(filepath.Join(ws, e.Name(), "ga.json"))
+			if err != nil {
+				continue
+			}
+			var meta struct {
+				Title  string `json:"title"`
+				Domain string `json:"domain"`
+			}
+			_ = json.Unmarshal(data, &meta)
+			if meta.Title == "" {
+				meta.Title = e.Name()
+			}
+			games = append(games, struct{ id, title, domain string }{e.Name(), meta.Title, meta.Domain})
+		}
+		if len(games) > 0 {
+			fmt.Println("\n" + headStyle.Render("games: devops") + dimStyle.Render("  (HKUDS/Game-Anything browser games — run 'learn game <id>')"))
+			for _, g := range games {
+				dom := ""
+				if g.domain != "" {
+					dom = dimStyle.Render(" [" + g.domain + "]")
+				}
+				fmt.Printf("     %-16s %s%s\n", cmdStyle.Render(g.id), g.title, dom)
+			}
+		}
+	}
 	fmt.Println()
-	fmt.Println(dimStyle.Render("Run 'learn <pack>' to open one, 'learn help' for commands, or 'learn <pack> help'."))
+	fmt.Println(dimStyle.Render("Run 'learn <pack>' for TUI, 'learn game <id>' for browser games, or 'learn help'."))
 	return nil
 }
 
@@ -359,6 +396,8 @@ func printHelp(packs []*pack.Pack) {
 	fmt.Println(`  learn                              List installed packs with progress
   learn packs                        Same as 'learn'
   learn help [pack]                  Show this help, or help tailored to one pack
+  learn game [id | list | verify | doctor]
+                                     Play or verify HKUDS/Game-Anything browser games
   learn check [--strict] <dir>...    Validate draft pack directories not yet installed`)
 	fmt.Println()
 	fmt.Println(cmdStyle.Render("Pack commands") + dimStyle.Render("  (also: learn <pack> help | glearn <subcmd> | git learn <subcmd>)"))
@@ -392,7 +431,91 @@ func printHelp(packs []*pack.Pack) {
 	}
 	fmt.Println()
 	fmt.Println(dimStyle.Render("Shortcuts: glearn / git learn = learn git"))
-	fmt.Println(dimStyle.Render("Env: $LEARN_PACKS_DIR (colon-separated) • $FLOCI_ENDPOINT (AWS emulator)"))
+	fmt.Println(dimStyle.Render("Env: $LEARN_PACKS_DIR • $LEARN_GAMES_DIR (default ~/develop/devops-games) • $FLOCI_ENDPOINT"))
+}
+
+func gamesWorkspace() string {
+	if d := os.Getenv("LEARN_GAMES_DIR"); d != "" {
+		return d
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, "develop", "devops-games")
+}
+
+func runGame(args []string) error {
+	ws := gamesWorkspace()
+	if len(args) > 0 && (args[0] == "-h" || args[0] == "--help" || args[0] == "help") {
+		printGameHelp(ws)
+		return nil
+	}
+	if _, err := os.Stat(filepath.Join(ws, "node_modules", ".bin", "ga")); err != nil {
+		return fmt.Errorf("Game-Anything workspace not found at %s\nBootstrap with:\n  git clone --depth 1 https://github.com/HKUDS/Game-Anything.git /tmp/ga && bash /tmp/ga/scripts/install.sh %q && rm -rf /tmp/ga", ws, ws)
+	}
+	if len(args) == 0 || args[0] == "list" || args[0] == "--list" {
+		return listGames(ws)
+	}
+	var gaArgs []string
+	switch args[0] {
+	case "verify", "doctor", "serve", "init", "trust", "pack":
+		gaArgs = args
+	default:
+		gaArgs = append([]string{"serve"}, args...)
+	}
+	cmd := exec.Command("npx", append([]string{"--no-install", "ga"}, gaArgs...)...)
+	cmd.Dir = ws
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	return cmd.Run()
+}
+
+func listGames(ws string) error {
+	fmt.Println(headStyle.Render("learn • games") + dimStyle.Render("  ("+ws+")"))
+	entries, err := os.ReadDir(ws)
+	if err != nil {
+		return err
+	}
+	found := 0
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		metaPath := filepath.Join(ws, e.Name(), "ga.json")
+		data, err := os.ReadFile(metaPath)
+		if err != nil {
+			continue
+		}
+		var meta struct {
+			ID     string `json:"id"`
+			Title  string `json:"title"`
+			Domain string `json:"domain"`
+		}
+		_ = json.Unmarshal(data, &meta)
+		if meta.Title == "" {
+			meta.Title = e.Name()
+		}
+		found++
+		dom := ""
+		if meta.Domain != "" {
+			dom = dimStyle.Render(" [" + meta.Domain + "]")
+		}
+		fmt.Printf("  %-18s %s%s\n", cmdStyle.Render(e.Name()), meta.Title, dom)
+	}
+	if found == 0 {
+		fmt.Println(dimStyle.Render("  (no games found yet)"))
+	}
+	fmt.Println()
+	fmt.Println(dimStyle.Render("Run 'learn game <id>' to play in your browser, or 'learn game help'."))
+	return nil
+}
+
+func printGameHelp(ws string) {
+	fmt.Println(headStyle.Render("learn game — HKUDS/Game-Anything browser games"))
+	fmt.Printf("\nWorkspace: %s\n\n", dimStyle.Render(ws))
+	fmt.Println(cmdStyle.Render("Commands"))
+	fmt.Println(`  learn game                         List installed browser games
+  learn game <id>                    Serve and play <id> in your browser (e.g. learn game edge-ops)
+  learn game verify <id> [--details] Run ga verify checks on <id>
+  learn game doctor                  Check Game-Anything runtime, browser & agent hosts
+  learn game trust <id>              Trust edited policy files before running mastery checks`)
 }
 
 func printPackHelp(p *pack.Pack, labs []lab.Challenge) {

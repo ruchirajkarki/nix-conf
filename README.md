@@ -117,7 +117,9 @@ fails if a lab passes before the learner acts, or if `solve.sh` doesn't
 make it pass. To add a pack, use the `learn-pack` skill in the second-brain
 vault (`.agents/skills/learn-pack/`).
 
-- `learn` — list packs with mastery, due items and labs solved (grouped by track)
+- `learn` — unified entrypoint: lists all terminal packs (grouped by track) and any installed `HKUDS/Game-Anything` browser games
+- `learn help [pack]` / `learn <pack> help` — show global commands, TUI keybindings, or per-pack layers and examples
+- `learn game [id | verify | doctor | help]` — launch or verify `HKUDS/Game-Anything` browser games in `$LEARN_GAMES_DIR` (default `~/develop/devops-games`)
 - `learn <pack>` — TUI: browse/search, SM-2 drills, sandbox labs, lessons, stats & sync
 - `learn <pack> read`, `drill [--mode due|weak|all]`, `lab [id | --list]`, `list [--layer L]`, `search <q>`, `stats`
 - `learn <pack> sync` — merge progress (`~/.local/state/learn/<pack>.json`) with `$OBSIDIAN_VAULT_PATH/.learn/<pack>.json`

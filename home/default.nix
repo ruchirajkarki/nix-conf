@@ -12,7 +12,6 @@
     ./nvm.nix
     ./git.nix
     ./learn
-    ./game-anything.nix
     ./gh.nix
     ./starship.nix
     ./fzf-bat.nix
