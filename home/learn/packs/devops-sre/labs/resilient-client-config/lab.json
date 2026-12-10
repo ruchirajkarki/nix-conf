@@ -1,0 +1,12 @@
+{
+  "id": "resilient-client-config",
+  "title": "Harden a Brittle HTTP Client Config",
+  "difficulty": "Intermediate",
+  "category": "Designing for Failure",
+  "order": 4,
+  "goal": "client.json has unbounded timeouts, fixed retries without jitter, no circuit breaker, and no bulkhead cap. Fix client.json so: connect_timeout_ms is 100..2000, request_timeout_ms is > connect_timeout_ms and <= 10000, retry.strategy is 'exponential', retry.jitter is true, retry.max_attempts is 2..5, circuit_breaker.enabled is true, and bulkhead.max_concurrent is 1..100.",
+  "hints": [
+    "Set bounded timeouts, exponential backoff + jitter, circuit_breaker.enabled: true, and bulkhead.max_concurrent <= 100",
+    "Inspect with: jq . client.json"
+  ]
+}

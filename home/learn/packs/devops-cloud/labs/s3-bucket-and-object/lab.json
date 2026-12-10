@@ -1,0 +1,17 @@
+{
+  "id": "s3-bucket-and-object",
+  "title": "Create a Versioned S3 Bucket & Upload an Object",
+  "difficulty": "Beginner",
+  "category": "Storage & Data",
+  "order": 3,
+  "requires": [
+    "floci"
+  ],
+  "goal": "Using the AWS CLI (already pointed at floci), create an S3 bucket named $LAB_PREFIX, enable bucket versioning on it, and upload the local file hello.txt to s3://$LAB_PREFIX/hello.txt.",
+  "hints": [
+    "echo $LAB_PREFIX shows the unique bucket name for this lab",
+    "aws s3 mb s3://$LAB_PREFIX",
+    "aws s3api put-bucket-versioning --bucket \"$LAB_PREFIX\" --versioning-configuration Status=Enabled",
+    "aws s3 cp hello.txt \"s3://$LAB_PREFIX/hello.txt\""
+  ]
+}

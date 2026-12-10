@@ -1,0 +1,246 @@
+track = "devops"
+stage = 12
+title = "Cloud fundamentals (AWS)"
+description = "Core AWS architecture and CLI skills — IAM least privilege, VPC subnets and security groups, S3, SQS/SNS, SSM/Secrets Manager, DynamoDB, and serverless — practiced locally on floci."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "config"
+label = "Policy & Config"
+
+[[layers]]
+id = "cmd"
+label = "AWS CLI"
+
+[[items]]
+id = "concept:iam-eval"
+command = "IAM evaluation order"
+expansion = "Explicit Deny > Explicit Allow > Implicit Deny (default deny everywhere)"
+layer = "concept"
+category = "IAM & Security"
+summary = "How AWS decides whether an API call is allowed or denied"
+when_to_use = "Debugging AccessDenied errors or writing guardrail Deny policies."
+example = "Even AdministratorAccess cannot override an explicit Deny"
+
+[[items]]
+id = "concept:iam-role-vs-user"
+command = "IAM Role vs IAM User"
+expansion = "Role: assumed via STS for short-lived temporary tokens; User: long-lived static credentials"
+layer = "concept"
+category = "IAM & Security"
+summary = "Why workloads and CI use IAM Roles instead of static access keys"
+when_to_use = "Granting EC2, EKS pods (IRSA), or GitHub Actions (OIDC) AWS access without storing keys."
+example = "aws sts assume-role --role-arn arn:aws:iam::... --role-session-name deploy"
+
+[[items]]
+id = "concept:least-privilege"
+command = "Least privilege"
+expansion = "Grant only the exact Actions and Resource ARNs needed, never Action: '*' on Resource: '*'"
+layer = "concept"
+category = "IAM & Security"
+summary = "Minimizing blast radius if a service or token is compromised"
+when_to_use = "Every IAM policy you author for an app, CI job, or operator."
+example = "s3:GetObject on arn:aws:s3:::my-bucket/uploads/*"
+
+[[items]]
+id = "concept:kms-envelope"
+command = "KMS envelope encryption"
+expansion = "KMS generates a data key to encrypt payload locally, then stores the data key encrypted by the KMS master key"
+layer = "concept"
+category = "IAM & Security"
+summary = "How AWS encrypts large S3 objects and EBS volumes without sending all data to KMS"
+when_to_use = "Understanding SSE-KMS on S3, Secrets Manager, and EBS."
+example = "SSE-KMS requires both s3:GetObject and kms:Decrypt"
+
+[[items]]
+id = "concept:region-vs-az"
+command = "Region vs Availability Zone"
+expansion = "Region: geographic cluster (us-east-1); AZ: isolated data center(s) with independent power and networking inside a Region"
+layer = "concept"
+category = "VPC & Networking"
+summary = "How AWS isolates physical failures"
+when_to_use = "Deploying across >= 2 AZs for high availability."
+example = "us-east-1a + us-east-1b"
+
+[[items]]
+id = "concept:public-vs-private-subnet"
+command = "Public vs Private subnet"
+expansion = "Public: route table sends 0.0.0.0/0 to an Internet Gateway (IGW). Private: no direct IGW route (uses NAT Gateway for outbound)"
+layer = "concept"
+category = "VPC & Networking"
+summary = "What actually makes a subnet public or private in AWS"
+when_to_use = "Put load balancers in public subnets; put app servers and databases in private subnets."
+example = "0.0.0.0/0 -> igw-xxx (public) vs 0.0.0.0/0 -> nat-xxx (private)"
+
+[[items]]
+id = "concept:sg-vs-nacl"
+command = "Security Group vs NACL"
+expansion = "SG: instance/ENI-level, stateful, allow-only. NACL: subnet-level, stateless, numbered allow + explicit deny rules"
+layer = "concept"
+category = "VPC & Networking"
+summary = "Two layers of VPC firewalling and why Security Groups are the default"
+when_to_use = "Use Security Groups for service-to-service rules (reference another SG ID); use NACLs only for coarse subnet blocks."
+example = "Allow TCP 5432 from sg-app to sg-db"
+
+[[items]]
+id = "concept:s3-object-storage"
+command = "S3 object storage"
+expansion = "Flat key-value store inside globally unique buckets; '/' in keys only simulates folders; 11 nines durability"
+layer = "concept"
+category = "Storage & Data"
+summary = "How Amazon S3 stores files, assets, backups, and Terraform state"
+when_to_use = "Static assets, logs, backups, OpenTofu remote state, and data lakes."
+example = "s3://company-prod-state/vpc/terraform.tfstate"
+
+[[items]]
+id = "concept:sqs-vs-sns"
+command = "SQS vs SNS"
+expansion = "SQS: pull-based queue (1 consumer processes each message, supports DLQ). SNS: push-based pub/sub fan-out to many subscribers"
+layer = "concept"
+category = "Messaging & Serverless"
+summary = "Choosing between a work queue and broadcast fan-out (or combining SNS -> SQS)"
+when_to_use = "Decouple slow background jobs with SQS; fan out one event to multiple SQS queues via SNS."
+example = "OrderCreated (SNS) -> billing-queue (SQS) + email-queue (SQS)"
+
+[[items]]
+id = "concept:sqs-dlq-visibility"
+command = "SQS visibility timeout & DLQ"
+expansion = "Visibility timeout hides an in-flight message while a worker processes it; after maxReceiveCount failures it moves to a Dead-Letter Queue"
+layer = "concept"
+category = "Messaging & Serverless"
+summary = "Preventing poison messages from looping forever in a queue"
+when_to_use = "Every production SQS queue should have a redrive policy pointing to a DLQ."
+example = "VisibilityTimeout >= 6x worker timeout; maxReceiveCount = 3"
+
+[[items]]
+id = "concept:ssm-vs-secretsmanager"
+command = "SSM Parameter Store vs Secrets Manager"
+expansion = "SSM Parameter Store: cheap/free hierarchical config + SecureString. Secrets Manager: paid, adds automatic rotation and cross-account sharing"
+layer = "concept"
+category = "Messaging & Serverless"
+summary = "Where to store app config vs rotating database credentials in AWS"
+when_to_use = "Use SSM for feature flags and static tokens; use Secrets Manager for rotating RDS passwords."
+example = "/prod/api/log-level (SSM) vs prod/rds/master (Secrets Manager)"
+
+[[items]]
+id = "concept:dynamodb-keys"
+command = "DynamoDB partition & sort key"
+expansion = "NoSQL key-value/document store; partition key determines physical shard, optional sort key orders items inside a partition"
+layer = "concept"
+category = "Storage & Data"
+summary = "Designing fast O(1) lookups without full-table Scans"
+when_to_use = "High-scale sessions, locks, event logs, and serverless backends."
+example = "PK = USER#42, SK = ORDER#2026-12-10"
+
+[[items]]
+id = "cfg:iam-policy-json"
+command = "IAM Policy Statement"
+expansion = "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[...],\"Resource\":[...]}]}"
+layer = "config"
+category = "IAM & Security"
+summary = "The core JSON structure of every AWS IAM policy"
+when_to_use = "Writing inline or managed IAM policies in JSON or OpenTofu."
+example = "Version is always 2012-10-17; include Sid for readability"
+
+[[items]]
+id = "cfg:s3-bucket-vs-objects-arn"
+command = "S3 Bucket vs Object ARN"
+expansion = "Bucket-level actions (ListBucket) need arn:aws:s3:::bucket; object-level actions (GetObject/PutObject) need arn:aws:s3:::bucket/*"
+layer = "config"
+category = "IAM & Security"
+summary = "The #1 IAM mistake when granting S3 access"
+when_to_use = "Whenever an app needs both listing and reading objects in a bucket."
+example = "Resource: [\"arn:aws:s3:::assets\", \"arn:aws:s3:::assets/*\"]"
+
+[[items]]
+id = "cfg:s3-block-public-access"
+command = "S3 Block Public Access"
+expansion = "Account- and bucket-level switch that blocks public ACLs and public bucket policies"
+layer = "config"
+category = "Storage & Data"
+summary = "Preventing accidental public data leaks in S3"
+when_to_use = "Leave enabled on every private bucket; serve public assets via CloudFront OAC instead."
+example = "aws s3api put-public-access-block --bucket my-bucket --public-access-block-configuration ..."
+
+[[items]]
+id = "cmd:aws-sts-identity"
+command = "aws sts get-caller-identity"
+expansion = "Print the AWS Account ID, UserId, and ARN of your active credentials"
+layer = "cmd"
+category = "AWS CLI"
+summary = "Verify which AWS account and role/user you are about to mutate"
+when_to_use = "Always run first before making changes so you never touch prod by mistake."
+example = "aws sts get-caller-identity"
+
+[[items]]
+id = "cmd:aws-s3-mb"
+command = "aws s3 mb"
+expansion = "Create a new S3 bucket (make bucket)"
+layer = "cmd"
+category = "AWS CLI"
+summary = "Create an S3 bucket from the CLI"
+when_to_use = "Spinning up a bucket quickly in floci or a dev account."
+example = "aws s3 mb s3://my-lab-bucket"
+
+[[items]]
+id = "cmd:aws-s3-cp"
+command = "aws s3 cp"
+expansion = "Copy files to, from, or between S3 buckets (supports --recursive and '-' for stdin/stdout)"
+layer = "cmd"
+category = "AWS CLI"
+summary = "Upload or download objects in S3"
+when_to_use = "Pushing artifacts, fetching logs, or testing bucket access."
+example = "aws s3 cp ./hello.txt s3://my-lab-bucket/hello.txt"
+
+[[items]]
+id = "cmd:aws-s3api-versioning"
+command = "aws s3api put-bucket-versioning"
+expansion = "Enable or suspend object versioning on an S3 bucket"
+layer = "cmd"
+category = "AWS CLI"
+summary = "Protect S3 objects (like OpenTofu state) from accidental overwrite or deletion"
+when_to_use = "Right after creating any state or backup bucket."
+example = "aws s3api put-bucket-versioning --bucket my-bucket --versioning-configuration Status=Enabled"
+
+[[items]]
+id = "cmd:aws-sqs-create-queue"
+command = "aws sqs create-queue"
+expansion = "Create an SQS queue and print its QueueUrl"
+layer = "cmd"
+category = "AWS CLI"
+summary = "Create an SQS message queue"
+when_to_use = "Setting up an asynchronous worker queue."
+example = "aws sqs create-queue --queue-name jobs"
+
+[[items]]
+id = "cmd:aws-sqs-send-receive"
+command = "aws sqs send-message / receive-message"
+expansion = "Enqueue a message body and pull it back with a ReceiptHandle to delete after processing"
+layer = "cmd"
+category = "AWS CLI"
+summary = "Publish and consume SQS messages from the CLI"
+when_to_use = "Testing queue producers/consumers or inspecting a DLQ."
+example = "aws sqs send-message --queue-url \"$URL\" --message-body '{\"job\":\"deploy\"}'"
+
+[[items]]
+id = "cmd:aws-ssm-put-parameter"
+command = "aws ssm put-parameter"
+expansion = "Store a String, StringList, or SecureString parameter in SSM Parameter Store"
+layer = "cmd"
+category = "AWS CLI"
+summary = "Write application config or encrypted secrets to SSM Parameter Store"
+when_to_use = "Storing per-environment config like /prod/app/db-url."
+example = "aws ssm put-parameter --name /app/db --type SecureString --value 'postgres://...' --overwrite"
+
+[[items]]
+id = "cmd:aws-secretsmanager-create"
+command = "aws secretsmanager create-secret"
+expansion = "Create a versioned secret in AWS Secrets Manager"
+layer = "cmd"
+category = "AWS CLI"
+summary = "Create a managed secret (read back with get-secret-value)"
+when_to_use = "Storing API keys or credentials that need rotation or audit trails."
+example = "aws secretsmanager create-secret --name app/api-key --secret-string 's3cr3t'"

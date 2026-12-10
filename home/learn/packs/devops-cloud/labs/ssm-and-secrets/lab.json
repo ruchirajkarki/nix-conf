@@ -1,0 +1,15 @@
+{
+  "id": "ssm-and-secrets",
+  "title": "Store Config in SSM & a Key in Secrets Manager",
+  "difficulty": "Intermediate",
+  "category": "Messaging & Serverless",
+  "order": 5,
+  "requires": [
+    "floci"
+  ],
+  "goal": "Store a SecureString parameter named /$LAB_PREFIX/db-url with value 'postgres://app@db/prod' in SSM Parameter Store, AND create a secret named $LAB_PREFIX-api-key with secret string 'tok-prod-42' in Secrets Manager.",
+  "hints": [
+    "aws ssm put-parameter --name \"/$LAB_PREFIX/db-url\" --type SecureString --value 'postgres://app@db/prod' --overwrite",
+    "aws secretsmanager create-secret --name \"$LAB_PREFIX-api-key\" --secret-string 'tok-prod-42'"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "write-least-privilege-policy",
+  "title": "Tighten an Over-Permissive IAM Policy",
+  "difficulty": "Beginner",
+  "category": "IAM & Security",
+  "order": 1,
+  "goal": "policy.json currently grants Action '*' on Resource '*'. Replace it with a least-privilege IAM policy (Version 2012-10-17) that: (1) Allows s3:ListBucket on arn:aws:s3:::app-assets, (2) Allows s3:GetObject on arn:aws:s3:::app-assets/*, (3) Explicitly Denies s3:DeleteObject on arn:aws:s3:::app-assets/*, and has no wildcard Action '*'.",
+  "hints": [
+    "Use two Allow statements (or split bucket ARN vs bucket/* ARN) plus one Deny statement.",
+    "Validate JSON syntax with: jq . policy.json"
+  ]
+}

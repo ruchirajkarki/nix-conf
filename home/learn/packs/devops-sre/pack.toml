@@ -1,0 +1,216 @@
+track = "devops"
+stage = 13
+title = "SRE, reliability & incidents"
+description = "SLIs, SLOs, error budgets, multi-window burn-rate alerts, incident command, blameless postmortems, and designing systems that degrade gracefully under failure."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "pattern"
+label = "Resilience Pattern"
+
+[[layers]]
+id = "practice"
+label = "SRE Practice"
+
+[[items]]
+id = "concept:sli-slo-sla"
+command = "SLI vs SLO vs SLA"
+expansion = "SLI = measured ratio (good/total); SLO = internal target (e.g. 99.9% over 30d); SLA = legal contract with customer penalties"
+layer = "concept"
+category = "SLOs & Error Budgets"
+summary = "The three reliability terms that connect metrics to business decisions"
+when_to_use = "Defining what 'reliable enough' means before building alerts or promising uptime."
+example = "SLI: non-5xx HTTP ratio; SLO: 99.9% over 30d; SLA: 99.5% monthly"
+
+[[items]]
+id = "concept:error-budget"
+command = "Error budget"
+expansion = "1 - SLO (the acceptable unreliability: 99.9% over 30 days = 43.2 minutes or 0.1% failed requests)"
+layer = "concept"
+category = "SLOs & Error Budgets"
+summary = "The shared budget between product velocity and reliability work"
+when_to_use = "When budget remains, ship features; when budget is exhausted, freeze risky releases and fix reliability."
+example = "99.9% SLO on 10M requests/30d -> 10,000 allowed bad requests"
+
+[[items]]
+id = "concept:burn-rate"
+command = "Burn rate"
+expansion = "Speed at which error budget is consumed relative to the SLO window (burn rate 1 = exhausts 30d budget in 30d; 14.4 = exhausts 2% in 1h)"
+layer = "concept"
+category = "SLOs & Error Budgets"
+summary = "Alerting on how fast you are burning budget instead of raw CPU or single-minute error spikes"
+when_to_use = "Multi-window burn-rate alerts (e.g. 5m AND 1h > 14.4x) catch real outages fast while avoiding flapping pages."
+example = "error_ratio_1h > 14.4 * 0.001 and error_ratio_5m > 14.4 * 0.001"
+
+[[items]]
+id = "concept:toil"
+command = "Toil"
+expansion = "Manual, repetitive, automatable, tactical operational work that scales linearly with service growth and adds no lasting value"
+layer = "concept"
+category = "SLOs & Error Budgets"
+summary = "Distinguishing operational busywork from real engineering"
+when_to_use = "Cap toil below 50% of time; automate recurring alerts, restarts, and provisioning."
+example = "Manually restarting a leaked worker every Tuesday -> toil"
+
+[[items]]
+id = "concept:mttr-vs-mtbf"
+command = "MTTR vs MTBF"
+expansion = "MTTR = Mean Time To Recovery (how fast you restore service); MTBF = Mean Time Between Failures"
+layer = "concept"
+category = "Incidents & Postmortems"
+summary = "Why modern SRE optimizes fast recovery (MTTR) alongside preventing failures"
+when_to_use = "Complex systems will fail; fast rollback, feature flags, and clear runbooks slash MTTR."
+example = "Instant git revert + Argo CD sync drops MTTR from 45m to 2m"
+
+[[items]]
+id = "practice:incident-commander"
+command = "Incident Commander (IC)"
+expansion = "Single decision-maker during an incident who coordinates Ops (fixing) and Comms (status updates) without debugging hands-on"
+layer = "practice"
+category = "Incidents & Postmortems"
+summary = "Clear role separation so outages don't devolve into chaotic chat threads"
+when_to_use = "Any SEV1/SEV2 incident involving multiple engineers."
+example = "IC declares SEV2, assigns Ops lead to rollback and Comms lead to update status page"
+
+[[items]]
+id = "practice:mitigate-first"
+command = "Mitigate first, root-cause later"
+expansion = "Stop customer bleeding immediately (rollback, failover, toggle flag, shed load) before hunting the deep bug"
+layer = "practice"
+category = "Incidents & Postmortems"
+summary = "The golden rule of incident response"
+when_to_use = "During an active outage — preserve logs/heap dumps, then roll back fast."
+example = "kubectl rollout undo deployment/api before bisecting the regression"
+
+[[items]]
+id = "practice:blameless-postmortem"
+command = "Blameless postmortem"
+expansion = "Post-incident review assuming engineers acted reasonably with the info they had; focuses on systemic fixes, never blaming people"
+layer = "practice"
+category = "Incidents & Postmortems"
+summary = "Turning outages into lasting reliability improvements instead of fear"
+when_to_use = "After every SEV1/SEV2 or near-miss; every action item needs an owner and due date."
+example = "Replace 'engineer ran wrong script' with 'script lacked prod confirmation guard'"
+
+[[items]]
+id = "practice:sev-levels"
+command = "Severity levels (SEV1-SEV4)"
+expansion = "SEV1: full outage / data loss (page now); SEV2: major degraded feature; SEV3: minor/workaround exists; SEV4: cosmetic/backlog"
+layer = "practice"
+category = "Incidents & Postmortems"
+summary = "Shared vocabulary for urgency and escalation"
+when_to_use = "Declaring an incident so everyone knows whether to wake people up."
+example = "Checkout 500s -> SEV1; admin CSV export slow -> SEV3"
+
+[[items]]
+id = "practice:game-day"
+command = "Game Day"
+expansion = "Scheduled, controlled simulation of a failure (region loss, DB failover, bad deploy) to test runbooks and team response"
+layer = "practice"
+category = "Incidents & Postmortems"
+summary = "Practicing recovery during business hours instead of at 3 AM"
+when_to_use = "Quarterly drills for critical services and on-call onboarding."
+example = "Kill primary DB in staging and verify replica promotion + alerts"
+
+[[items]]
+id = "practice:chaos-engineering"
+command = "Chaos engineering"
+expansion = "Define steady state, hypothesize it holds under a fault (latency, pod kill), inject fault with tight blast radius, learn and fix"
+layer = "practice"
+category = "Incidents & Postmortems"
+summary = "Testing resilience assumptions scientifically rather than breaking things randomly"
+when_to_use = "After basic observability and alerting are already solid."
+example = "Inject 300ms latency on recommendations API; verify checkout SLO stays green"
+
+[[items]]
+id = "pattern:timeouts"
+command = "Bounded timeouts"
+expansion = "Every network call (connect + read/total) must have an explicit timeout shorter than its caller's deadline"
+layer = "pattern"
+category = "Designing for Failure"
+summary = "Preventing one hung downstream from exhausting all threads or connections"
+when_to_use = "Every HTTP client, DB pool, and gRPC call — default libraries often wait forever."
+example = "connect_timeout_ms: 500, request_timeout_ms: 2000"
+
+[[items]]
+id = "pattern:backoff-jitter"
+command = "Exponential backoff with jitter"
+expansion = "Wait base * 2^attempt plus random jitter before retrying, capped at max_delay and max_attempts"
+layer = "pattern"
+category = "Designing for Failure"
+summary = "Avoiding synchronized retry storms (thundering herd) against a recovering service"
+when_to_use = "Retrying transient 5xx/429/network errors."
+example = "sleep = random(0, min(cap, base * 2^attempt))"
+
+[[items]]
+id = "pattern:idempotency-key"
+command = "Idempotency key"
+expansion = "Client-generated unique request ID stored server-side so retrying a timed-out POST executes the side effect only once"
+layer = "pattern"
+category = "Designing for Failure"
+summary = "Making retries safe for payments, orders, and state mutations"
+when_to_use = "Any non-GET write endpoint that clients or queues may retry."
+example = "Idempotency-Key: 9f1c2e8a-... header on POST /charges"
+
+[[items]]
+id = "pattern:circuit-breaker"
+command = "Circuit breaker"
+expansion = "Tracks downstream failure rate: Closed (normal) -> Open (fail fast without calling) -> Half-Open (probe recovery)"
+layer = "pattern"
+category = "Designing for Failure"
+summary = "Failing fast when a dependency is down so callers stay healthy and the dependency can recover"
+when_to_use = "Wrapping non-critical or fragile external APIs."
+example = "Open after 50% failures over 20 calls; probe again after 30s"
+
+[[items]]
+id = "pattern:bulkhead"
+command = "Bulkhead isolation"
+expansion = "Partition connection pools, thread pools, or queues per dependency/tenant so one slow downstream cannot starve the rest"
+layer = "pattern"
+category = "Designing for Failure"
+summary = "Containing blast radius like watertight compartments in a ship"
+when_to_use = "Separate HTTP pools for payments vs analytics, or dedicated queues per priority."
+example = "max_concurrent_requests: 20 for slow PDF renderer"
+
+[[items]]
+id = "pattern:graceful-degradation"
+command = "Graceful degradation & load shedding"
+expansion = "Serve cached/partial responses or drop low-priority requests early (HTTP 503/429) rather than collapsing completely"
+layer = "pattern"
+category = "Designing for Failure"
+summary = "Keeping core user journeys alive during traffic spikes or dependency outages"
+when_to_use = "Return fallback recommendations if ML service times out; shed bots before checkout."
+example = "Fallback to popular items when personalization API circuit is open"
+
+[[items]]
+id = "pattern:graceful-shutdown"
+command = "Graceful shutdown (SIGTERM drain)"
+expansion = "On SIGTERM: fail readiness probe, stop accepting new connections, finish in-flight requests within terminationGracePeriodSeconds, then exit"
+layer = "pattern"
+category = "Designing for Failure"
+summary = "Achieving zero-downtime deploys and pod evictions"
+when_to_use = "Every HTTP server and queue worker running on Kubernetes or systemd."
+example = "preStop sleep 5s + server.close() drain before SIGKILL"
+
+[[items]]
+id = "pattern:feature-flags"
+command = "Feature flags & kill switches"
+expansion = "Decouple code deployment from feature release so risky features can be disabled in seconds without redeploying"
+layer = "pattern"
+category = "Release Safety"
+summary = "Instant mitigation and progressive rollouts"
+when_to_use = "New checkout flows, third-party integrations, or heavy queries."
+example = "Roll out to 1% -> 10% -> 100%; flip off immediately on burn-rate spike"
+
+[[items]]
+id = "pattern:backpressure"
+command = "Backpressure & rate limiting"
+expansion = "Signal upstream callers to slow down (429 + Retry-After, bounded queues) instead of buffering unbounded work until OOM"
+layer = "pattern"
+category = "Designing for Failure"
+summary = "Protecting memory and latency when arrival rate exceeds processing rate"
+when_to_use = "API gateways, workers, and streaming pipelines."
+example = "Token bucket rate limit -> 429 Too Many Requests + Retry-After: 5"

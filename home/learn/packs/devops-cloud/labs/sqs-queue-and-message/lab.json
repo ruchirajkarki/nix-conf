@@ -1,0 +1,15 @@
+{
+  "id": "sqs-queue-and-message",
+  "title": "Create an SQS Queue & Enqueue a Job",
+  "difficulty": "Intermediate",
+  "category": "Messaging & Serverless",
+  "order": 4,
+  "requires": [
+    "floci"
+  ],
+  "goal": "Create an SQS queue named $LAB_PREFIX on floci and send a message with body '{\"job\":\"deploy\"}' to it.",
+  "hints": [
+    "URL=$(aws sqs create-queue --queue-name \"$LAB_PREFIX\" --query QueueUrl --output text)",
+    "aws sqs send-message --queue-url \"$URL\" --message-body '{\"job\":\"deploy\"}'"
+  ]
+}

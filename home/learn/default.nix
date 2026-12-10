@@ -48,6 +48,8 @@
     devops-k8s = import ./packs/devops-k8s args;
     devops-observe = import ./packs/devops-observe args;
     devops-gitops = import ./packs/devops-gitops args;
+    devops-cloud = import ./packs/devops-cloud args;
+    devops-sre = import ./packs/devops-sre args;
   };
 
   # Build one pack directory and fail the build if `learn check` finds
@@ -79,6 +81,7 @@
         cp -r ${p.lessons} $dir/lessons
       ''}
       export HOME=$TMPDIR LEARN_OFFLINE=1
+      export ANSIBLE_REMOTE_TEMP=$TMPDIR/.ansible-tmp ANSIBLE_LOCAL_TEMP=$TMPDIR/.ansible-tmp
       learn check $dir
       cp -r $dir $out
     '';

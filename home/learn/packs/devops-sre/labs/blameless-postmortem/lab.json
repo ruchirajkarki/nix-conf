@@ -1,0 +1,12 @@
+{
+  "id": "blameless-postmortem",
+  "title": "Rewrite a Blame-Heavy Postmortem",
+  "difficulty": "Beginner",
+  "category": "Incidents & Postmortems",
+  "order": 3,
+  "goal": "postmortem.md blames an engineer ('human error', 'careless', 'fault') and lacks systemic fixes. Rewrite it to keep the headings (## Impact, ## Timeline, ## Root Cause, ## Action Items), remove blame language, and add at least 2 concrete action items each with an owner (@name) and due date (YYYY-MM-DD).",
+  "hints": [
+    "Remove words like 'careless', 'fault', 'blame', 'human error'",
+    "Add bullet items under ## Action Items like: - Add prod confirmation guard (@ruchi, due 2026-12-20)"
+  ]
+}

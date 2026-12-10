@@ -1,0 +1,12 @@
+{
+  "id": "burn-rate-alert",
+  "title": "Write a Multi-Window Burn-Rate Alert Rule",
+  "difficulty": "Intermediate",
+  "category": "SLOs & Error Budgets",
+  "order": 2,
+  "goal": "Edit burn-rate.yml so the Prometheus alert HighErrorBudgetBurn fires ONLY when BOTH error_ratio_5m > 0.0144 AND error_ratio_1h > 0.0144 (14.4x burn rate on a 99.9% SLO), with label severity: page. Verified via promtool test rules.",
+  "hints": [
+    "expr: error_ratio_5m > 0.0144 and error_ratio_1h > 0.0144",
+    "Check syntax with: promtool check rules burn-rate.yml"
+  ]
+}

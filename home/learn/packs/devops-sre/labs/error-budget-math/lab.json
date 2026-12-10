@@ -1,0 +1,12 @@
+{
+  "id": "error-budget-math",
+  "title": "Calculate SLO Error Budget & Burn Rate",
+  "difficulty": "Beginner",
+  "category": "SLOs & Error Budgets",
+  "order": 1,
+  "goal": "A service has a 99.9% 30-day SLO and serves 10,000,000 requests per 30 days. Fill in answers.json with: budget_minutes_30d (allowed bad minutes in 30 days = 43200 * 0.001), allowed_failed_requests (over 30 days), fast_burn_error_ratio (error ratio threshold for a 14.4x burn rate on 99.9% SLO), and policy_when_exhausted ('freeze' or 'ship').",
+  "hints": [
+    "30 days = 30 * 24 * 60 = 43,200 minutes; 0.1% of 43,200 = 43.2",
+    "14.4x burn rate on 0.001 budget = 0.0144"
+  ]
+}

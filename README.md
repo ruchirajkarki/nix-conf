@@ -117,13 +117,14 @@ fails if a lab passes before the learner acts, or if `solve.sh` doesn't
 make it pass. To add a pack, use the `learn-pack` skill in the second-brain
 vault (`.agents/skills/learn-pack/`).
 
-- `learn` — list packs with mastery, due items and labs solved
-- `learn <pack>` — TUI: browse/search, SM-2 drills, sandbox labs, stats & sync
-- `learn <pack> drill [--mode due|weak|all]`, `lab [id | --list]`, `list [--layer L]`, `search <q>`, `stats`
+- `learn` — list packs with mastery, due items and labs solved (grouped by track)
+- `learn <pack>` — TUI: browse/search, SM-2 drills, sandbox labs, lessons, stats & sync
+- `learn <pack> read`, `drill [--mode due|weak|all]`, `lab [id | --list]`, `list [--layer L]`, `search <q>`, `stats`
 - `learn <pack> sync` — merge progress (`~/.local/state/learn/<pack>.json`) with `$OBSIDIAN_VAULT_PATH/.learn/<pack>.json`
-- `learn <pack> check` / `learn check <dir>` — validate a pack and run every lab end to end
+- `learn <pack> check [--strict]` / `learn check <dir>` — validate a pack and run every lab end to end (`--strict` requires live docker/k8s/floci labs)
 - `LEARN_PACKS_DIR=./draft learn <id>` — try a draft pack without rebuilding (drafts shadow installed packs)
 - `glearn` / `git learn` — shortcuts for `learn git` (89 aliases, Zsh shortcuts, `git-extras`, Git settings, 10 labs). Progress from the old `glearn` carries over automatically.
+- **DevOps track (`devops` .. `devops-sre`, stages 0–13)** — complete roadmap from scratch to advanced: `devops` (0: culture & DORA), `devops-linux` (1), `devops-net` (2), `devops-scripting` (3), `devops-web` (4: nginx), `devops-containers` (5: Docker/Compose), `devops-ci` (6: GitHub Actions), `devops-iac` (7: OpenTofu), `devops-config` (8: Ansible), `devops-k8s` (9: Kubernetes/Kustomize/Helm), `devops-observe` (10: Prometheus/PromQL/OTel), `devops-gitops` (11: Argo CD/sops/age/gitleaks), `devops-cloud` (12: AWS on the `floci` emulator running as a systemd user service on `ktm` via `home/floci.nix`), `devops-sre` (13: SLOs, burn-rate alerts, incidents, resilience).
 
 ### Modern Git Settings (`home/git.nix`)
 

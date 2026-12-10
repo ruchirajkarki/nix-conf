@@ -1,0 +1,12 @@
+{
+  "id": "design-vpc-subnets",
+  "title": "Carve a VPC Into Public & Private Subnets",
+  "difficulty": "Beginner",
+  "category": "VPC & Networking",
+  "order": 2,
+  "goal": "Fill in subnets.json for VPC 10.20.0.0/16: define 4 non-overlapping /24 subnets (public_a, public_b, private_a, private_b) inside 10.20.0.0/16, set public_route_target to 'igw' and private_route_target to 'nat', and set firewall_default to 'sg' (stateful instance firewall).",
+  "hints": [
+    "Example non-overlapping /24s inside 10.20.0.0/16: 10.20.1.0/24, 10.20.2.0/24, 10.20.11.0/24, 10.20.12.0/24",
+    "Check JSON validity with: jq . subnets.json"
+  ]
+}
