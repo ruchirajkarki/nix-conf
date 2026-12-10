@@ -19,6 +19,7 @@
     ./second-brain.nix
     ./t3.nix
     ./claude.nix
+    ./ssh.nix
   ];
 
   home = {

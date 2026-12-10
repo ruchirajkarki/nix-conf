@@ -14,6 +14,8 @@
 # dockerEngine (optional, default false): Docker Engine (system/docker.nix) plus
 #   Portainer (system/portainer.nix) on a non-server host; work-pc-wsl uses it
 #   instead of Docker Desktop's WSL integration.
+# tailscaleName: the host's Tailscale MagicDNS name; home/ssh.nix turns it into
+#   an `ssh <tailscaleName>` alias (user = username) on every host.
 {
   mac-personal = {
     kind = "darwin";
@@ -26,6 +28,7 @@
     profile = "workstation";
     vaultPath = "/Users/ruchirajkarki/Documents/second-brain";
     wsl = false;
+    tailscaleName = "mac";
   };
 
   # WSL2 Ubuntu 24.04 on the GameMano work PC (Windows hostname is shared).
@@ -40,6 +43,7 @@
     profile = "workstation";
     vaultPath = "/home/ruchirajkarki/second-brain";
     wsl = true;
+    tailscaleName = "wsl";
     dockerEngine = true;
   };
 
@@ -55,6 +59,7 @@
     profile = "server";
     vaultPath = "/home/subash/second-brain";
     wsl = false;
+    tailscaleName = "gorkha";
   };
 
   # RackNerd Los Angeles KVM.
@@ -69,5 +74,6 @@
     profile = "server";
     vaultPath = "/home/subash/second-brain";
     wsl = false;
+    tailscaleName = "ktm";
   };
 }
