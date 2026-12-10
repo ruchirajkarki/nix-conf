@@ -1,0 +1,12 @@
+{
+  "title": "Rebase Feature onto Auto-Detected Default",
+  "difficulty": "Intermediate",
+  "category": "Sync & Rebase",
+  "goal": "origin/main moved ahead while you worked on feat/ui. Fetch origin and rebase feat/ui onto origin's default branch.",
+  "hints": [
+    "git rom (uses git default -> origin/main)",
+    "Verify with: git lg"
+  ],
+  "order": 8,
+  "workdir": "repo"
+}

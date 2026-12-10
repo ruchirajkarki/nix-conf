@@ -1,0 +1,1 @@
+{"title": "Make a file", "difficulty": "Beginner", "category": "Files", "goal": "Create notes.txt in the work dir.", "hints": ["touch notes.txt"], "workdir": "work"}

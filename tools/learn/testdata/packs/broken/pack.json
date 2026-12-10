@@ -1,0 +1,3 @@
+{"id": "broken", "title": "Broken", "layers": [{"id": "cmd", "label": "Command"}],
+ "items": [{"id": "a", "command": "a", "layer": "cmd", "category": "x", "summary": "a", "when_to_use": "a"},
+           {"id": "a", "command": "b", "layer": "nope", "category": "x", "summary": "b", "when_to_use": ""}]}

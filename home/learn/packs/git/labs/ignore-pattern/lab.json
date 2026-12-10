@@ -1,0 +1,11 @@
+{
+  "title": "Ignore Local Files with git-extras",
+  "difficulty": "Beginner",
+  "category": "git-extras & Recovery",
+  "goal": "An untracked file 'secrets.local' is cluttering git st. Add it to .gitignore using git-extras without opening an editor.",
+  "hints": [
+    "git ignore secrets.local"
+  ],
+  "order": 9,
+  "workdir": "repo"
+}

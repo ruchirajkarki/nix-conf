@@ -79,7 +79,7 @@ home/                user level (home-manager, every host)
   core.nix           direnv, nix-index, zoxide, eza, yazi, tmux
   fzf-bat.nix        fzf and bat
   git.nix, gh.nix    git (curated aliases, delta) and GitHub CLI (awesome-gh-aliases)
-  glearn.nix         interactive Git shortcut trainer (`glearn` / `git learn`)
+  learn/             `learn` trainer: engine package + one pack per topic in learn/packs/<id>/
   starship.nix       prompt
   node.nix           Node, pnpm/corepack, npm-installed CLIs (workstations)
   nvm.nix            nvm (pinned flake input), auto-switch on .nvmrc
@@ -93,7 +93,7 @@ home/                user level (home-manager, every host)
 system/              Linux system level (system-manager)
   tailscale.nix      tailscaled systemd service + CLI
 scripts/             install-rosetta / uninstall-rosetta
-tools/glearn/        Go + Bubble Tea interactive Git alias & workflow trainer
+tools/learn/         Go + Bubble Tea engine for `learn` (packs, drills, shell-script labs)
 ```
 
 Rule of thumb: a tool with a home-manager `programs.*` module is configured in
@@ -102,19 +102,28 @@ Rule of thumb: a tool with a home-manager `programs.*` module is configured in
 go in `modules/homebrew.nix`. Gate per-host differences on the `host` argument
 (`host.kind`, `host.profile`, `host.wsl`) rather than adding per-host copies.
 
-## Git Workflow, Aliases & `glearn`
+## Git Workflow, Aliases & `learn git`
 
-Git is configured declaratively across every host in `home/git.nix`, `home/shell.nix`, `lib/cli-packages.nix` (`git-extras`), and `home/glearn.nix`.
+Git is configured declaratively across every host in `home/git.nix`, `home/shell.nix`, `lib/cli-packages.nix` (`git-extras`), and the `learn` Git pack in `home/learn/packs/git/`.
 
-### Interactive Trainer (`glearn` / `git learn`)
+### Interactive Trainer (`learn`)
 
-Run `glearn` (or `git learn`) on any host to browse, search, drill, and practice every Git alias, Zsh shortcut, `git-extras` command, and Git setting directly generated from your Nix config:
+`learn` is a terminal trainer installed on every host. Each topic is a **pack**:
+`home/learn/packs/<id>/default.nix` returns the catalog (built from the live
+config where there is one), and `labs/<lab-id>/` holds hands-on labs as
+`setup.sh` / `verify.sh` / `solve.sh` scripts. Register a pack in
+`home/learn/default.nix`. The build runs `learn check` on every pack, which
+fails if a lab passes before the learner acts, or if `solve.sh` doesn't
+make it pass. To add a pack, use the `learn-pack` skill in the second-brain
+vault (`.agents/skills/learn-pack/`).
 
-- `glearn` — Bubble Tea TUI with live search, category browser, SM-2 spaced-repetition drills, `/tmp` sandbox labs, and mastery dashboard
-- `glearn drill [--mode due|weak|all]` — spaced-repetition recall & multiple-choice quizzes
-- `glearn lab [id | --list]` — disposable `/tmp` Git sandbox challenges (`wip-save`, `unwip-restore`, `uncommit-soft`, `amend-no-edit`, `fixup-target`, `gone-cleanup`, `worktree-new`, `rom-rebase`, `ignore-pattern`, `zdiff3-rerere`)
-- `glearn list [--layer git-alias|zsh|git-extras|git-config]` / `glearn search <query>` — quick CLI cheatsheet
-- `glearn stats` / `glearn sync` — view progress (`~/.local/state/glearn/progress.json`) and merge across machines via `$OBSIDIAN_VAULT_PATH/.glearn-progress.json`
+- `learn` — list packs with mastery, due items and labs solved
+- `learn <pack>` — TUI: browse/search, SM-2 drills, sandbox labs, stats & sync
+- `learn <pack> drill [--mode due|weak|all]`, `lab [id | --list]`, `list [--layer L]`, `search <q>`, `stats`
+- `learn <pack> sync` — merge progress (`~/.local/state/learn/<pack>.json`) with `$OBSIDIAN_VAULT_PATH/.learn/<pack>.json`
+- `learn <pack> check` / `learn check <dir>` — validate a pack and run every lab end to end
+- `LEARN_PACKS_DIR=./draft learn <id>` — try a draft pack without rebuilding (drafts shadow installed packs)
+- `glearn` / `git learn` — shortcuts for `learn git` (89 aliases, Zsh shortcuts, `git-extras`, Git settings, 10 labs). Progress from the old `glearn` carries over automatically.
 
 ### Modern Git Settings (`home/git.nix`)
 

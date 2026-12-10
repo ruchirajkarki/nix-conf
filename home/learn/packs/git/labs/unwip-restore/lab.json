@@ -1,0 +1,12 @@
+{
+  "title": "Safely Restore a WIP Commit",
+  "difficulty": "Beginner",
+  "category": "git-extras & Recovery",
+  "goal": "HEAD is currently a 'WIP' commit. Undo that WIP commit safely while keeping all changes in your working tree/index.",
+  "hints": [
+    "git unwip (only undoes if HEAD is WIP!)",
+    "Or git uncommit"
+  ],
+  "order": 2,
+  "workdir": "repo"
+}

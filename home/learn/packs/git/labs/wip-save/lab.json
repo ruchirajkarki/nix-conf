@@ -1,0 +1,12 @@
+{
+  "title": "Save Dirty Work as WIP",
+  "difficulty": "Beginner",
+  "category": "git-extras & Recovery",
+  "goal": "You have a modified file (app.txt) and an untracked file (draft.txt). Save everything into a quick WIP commit in one command without typing a commit message.",
+  "hints": [
+    "git wip (from git-extras)",
+    "Check with: git st && git last"
+  ],
+  "order": 1,
+  "workdir": "repo"
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Soft-Undo the Last Commit",
+  "difficulty": "Beginner",
+  "category": "Commit & Amend",
+  "goal": "You committed 'oops: premature commit' with feature.txt. Undo the commit while keeping feature.txt staged, ready for a better commit.",
+  "hints": [
+    "git uncommit (alias for reset --soft HEAD~1)",
+    "Or git undo (from git-extras)"
+  ],
+  "order": 3,
+  "workdir": "repo"
+}

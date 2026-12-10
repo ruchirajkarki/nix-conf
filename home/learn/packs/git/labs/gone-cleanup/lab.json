@@ -1,0 +1,12 @@
+{
+  "title": "Prune Gone Tracking Branches",
+  "difficulty": "Intermediate",
+  "category": "Branch & Cleanup",
+  "goal": "The remote branch for 'merged-old' was deleted on origin, leaving its local tracking branch marked ': gone]'. Clean up gone local branches without deleting 'active-feat'.",
+  "hints": [
+    "git gone (fetch --prune + safe delete of gone branches)",
+    "Inspect first with: git br -vv"
+  ],
+  "order": 6,
+  "workdir": "repo"
+}

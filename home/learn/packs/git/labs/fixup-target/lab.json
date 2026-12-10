@@ -1,0 +1,12 @@
+{
+  "title": "Create a Fixup Commit with fzf",
+  "difficulty": "Intermediate",
+  "category": "fzf & Rebase",
+  "goal": "A fix for api.go is staged. Target the earlier 'feat: api' commit (not 'docs: readme') with a fixup! commit so rebase --autosquash can fold it automatically.",
+  "hints": [
+    "git ffix (interactive fzf picker!)",
+    "Or: git l then git fixup <sha>"
+  ],
+  "order": 5,
+  "workdir": "repo"
+}

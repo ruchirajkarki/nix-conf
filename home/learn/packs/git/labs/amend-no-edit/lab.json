@@ -1,0 +1,11 @@
+{
+  "title": "Fold Forgotten File Into Last Commit",
+  "difficulty": "Beginner",
+  "category": "Commit & Amend",
+  "goal": "You forgot to include login.test.ts in 'feat: add login' (it is already staged). Fold it into the existing commit without changing the commit message.",
+  "hints": [
+    "git amend (commit --amend --no-edit)"
+  ],
+  "order": 4,
+  "workdir": "repo"
+}

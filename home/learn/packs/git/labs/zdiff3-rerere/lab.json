@@ -1,0 +1,11 @@
+{
+  "title": "Resolve a zdiff3 Conflict (with rerere)",
+  "difficulty": "Advanced",
+  "category": "Git Config & Conflicts",
+  "goal": "A merge conflict is active on config.json showing <<<<<<<, ||||||| (common ancestor, thanks to zdiff3), =======, >>>>>>>. Resolve config.json (no markers left), stage it, and complete the merge commit.",
+  "hints": [
+    "Inspect config.json, keep port=9090 and env=prod, then: git aa && git ci --no-edit"
+  ],
+  "order": 10,
+  "workdir": "repo"
+}

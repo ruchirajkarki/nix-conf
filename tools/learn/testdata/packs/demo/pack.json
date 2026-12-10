@@ -1,0 +1,12 @@
+{
+  "id": "demo",
+  "title": "Demo Pack",
+  "description": "Fixture used by the Go tests.",
+  "layers": [{"id": "cmd", "label": "Command"}, {"id": "key", "label": "Key"}],
+  "items": [
+    {"id": "cmd:ls", "command": "ls", "expansion": "list files", "layer": "cmd", "category": "Files", "summary": "List files", "when_to_use": "See what is here.", "example": "ls -la"},
+    {"id": "cmd:mkdir", "command": "mkdir", "expansion": "make directory", "layer": "cmd", "category": "Files", "summary": "Create a directory", "when_to_use": "Need a folder.", "example": "mkdir -p a/b", "accepted_answers": ["mkdir -p"]},
+    {"id": "cmd:touch", "command": "touch", "expansion": "create empty file", "layer": "cmd", "category": "Files", "summary": "Create an empty file", "when_to_use": "Need a placeholder.", "example": "touch x"},
+    {"id": "key:ctrl-r", "command": "Ctrl-R", "expansion": "reverse history search", "layer": "key", "category": "Shell keys", "summary": "Search command history", "when_to_use": "Re-run something you typed earlier.", "example": "Ctrl-R git"}
+  ]
+}

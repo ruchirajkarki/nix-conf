@@ -1,0 +1,12 @@
+{
+  "title": "Spin Up a Sibling Worktree",
+  "difficulty": "Intermediate",
+  "category": "Worktrees",
+  "goal": "Without disturbing your current main checkout, create a sibling worktree in ../hotfix on a new branch 'hotfix'.",
+  "hints": [
+    "git wtnew hotfix",
+    "Check afterwards with: git wtl"
+  ],
+  "order": 7,
+  "workdir": "repo"
+}
