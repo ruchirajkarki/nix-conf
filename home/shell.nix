@@ -174,7 +174,7 @@
   ];
 
   home.shellAliases = {
-    nd = "cd ~/nix-conf && make deploy";
+    nd = "(cd ~/nix-conf && make deploy)";
     cto = "${config.home.homeDirectory}/.local/share/cto/bin/cto";
 
     # pnpm dev aliases
