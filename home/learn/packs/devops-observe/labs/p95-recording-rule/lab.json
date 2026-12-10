@@ -1,0 +1,13 @@
+{
+  "title": "Record p95 Latency",
+  "difficulty": "Intermediate",
+  "category": "PromQL",
+  "goal": "Write work/rules.yml with a recording rule named job:http_request_duration_seconds:p95 that records the 95th-percentile request duration per job, from the histogram http_request_duration_seconds_bucket over a 5-minute rate. A promtool test checks the value on synthetic data.",
+  "hints": [
+    "record: job:http_request_duration_seconds:p95",
+    "histogram_quantile(0.95, sum by (le, job) (rate(http_request_duration_seconds_bucket[5m])))",
+    "keep `le` (and job) in the sum"
+  ],
+  "order": 2,
+  "workdir": "work"
+}

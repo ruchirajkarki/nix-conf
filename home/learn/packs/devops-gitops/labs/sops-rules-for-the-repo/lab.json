@@ -1,0 +1,12 @@
+{
+  "title": "sops Rules for the Repo",
+  "difficulty": "Intermediate",
+  "category": "sops + age",
+  "goal": "Write work/.sops.yaml so that running plain `sops -e -i <file>` on ANY yaml file under k8s/ encrypts only data/stringData fields for the age public key in work/age.pub (no command-line flags needed). Then encrypt k8s/db-secret.yaml that way.",
+  "hints": [
+    "creation_rules:\\n  - path_regex: k8s/.*\\.yaml$\\n    encrypted_regex: ^(data|stringData)$\\n    age: age1...",
+    "cd work && sops -e -i k8s/db-secret.yaml"
+  ],
+  "order": 2,
+  "workdir": "work"
+}

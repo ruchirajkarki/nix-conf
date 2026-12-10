@@ -1,0 +1,14 @@
+{
+  "title": "Stop the Leak",
+  "difficulty": "Intermediate",
+  "category": "Secrets",
+  "goal": "In the git repo work/, a GitHub token is hardcoded in config.js and the .env file is tracked. Make `gitleaks dir config.js` clean by reading the token from process.env.GITHUB_TOKEN instead, stop tracking .env (keep the file on disk), add .env to .gitignore, and commit. (In real life: revoke and rotate the token FIRST.)",
+  "hints": [
+    "gitleaks dir . --no-banner -v  (see what it finds)",
+    "githubToken: process.env.GITHUB_TOKEN",
+    "git rm --cached .env && echo .env >> .gitignore",
+    "git add -A && git commit -m 'stop tracking secrets'"
+  ],
+  "order": 3,
+  "workdir": "work"
+}

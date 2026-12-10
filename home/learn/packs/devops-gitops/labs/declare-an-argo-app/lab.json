@@ -1,0 +1,14 @@
+{
+  "title": "Declare an Argo CD Application",
+  "difficulty": "Beginner",
+  "category": "Argo CD",
+  "goal": "Write work/shop-app.yaml: an Argo CD Application named shop in namespace argocd (project default) that deploys path overlays/prod at revision main from https://git.example.com/shop/deploy.git into namespace shop of the in-cluster server (https://kubernetes.default.svc). It must sync automatically, prune deleted resources, self-heal drift, and create the namespace if missing.",
+  "hints": [
+    "apiVersion: argoproj.io/v1alpha1\\nkind: Application",
+    "spec.source: repoURL, path, targetRevision",
+    "spec.syncPolicy.automated: { prune: true, selfHeal: true }",
+    "syncOptions: [CreateNamespace=true]"
+  ],
+  "order": 4,
+  "workdir": "work"
+}

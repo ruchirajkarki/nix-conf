@@ -11,5 +11,6 @@
 }:
 tomlPack ./. {
   sharedLib = ../_shared/devops-lib.sh;
-  labInputs = with pkgs; [prometheus jq python3];
+  # promtool lives in the `cli` output of the prometheus package.
+  labInputs = with pkgs; [prometheus.cli jq python3];
 }

@@ -1,0 +1,12 @@
+{
+  "title": "Fix a Cardinality Bomb",
+  "difficulty": "Intermediate",
+  "category": "Metrics",
+  "goal": "work/rules.yml records status:http_requests:rate5m, but it keeps the user_id label, which creates one series per user and will take Prometheus down. Fix the rule so it produces one series per status code, summed over everything else.",
+  "hints": [
+    "sum by (status) (...)",
+    "the recorded series should only have the status label"
+  ],
+  "order": 3,
+  "workdir": "work"
+}

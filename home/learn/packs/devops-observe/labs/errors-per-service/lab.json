@@ -1,0 +1,13 @@
+{
+  "title": "Count Errors per Service from JSON Logs",
+  "difficulty": "Beginner",
+  "category": "Logs",
+  "goal": "work/app.log is a structured (one JSON object per line) log from several services. Write the number of level=error entries per service to work/answer.txt, most errors first, one per line as `<service> <count>`.",
+  "hints": [
+    "jq -r 'select(.level == \"error\") | .service' app.log",
+    "| sort | uniq -c | sort -nr",
+    "then swap the columns: awk '{print $2, $1}'"
+  ],
+  "order": 4,
+  "workdir": "work"
+}

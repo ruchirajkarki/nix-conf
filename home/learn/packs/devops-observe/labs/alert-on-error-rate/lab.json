@@ -1,0 +1,14 @@
+{
+  "title": "Alert on the Error Rate",
+  "difficulty": "Intermediate",
+  "category": "Alerting",
+  "goal": "Write work/rules.yml with an alerting rule HighErrorRate that fires when more than 5% of http_requests_total (status label =~ 5xx) fail, measured as a 5-minute rate ratio, after it has been true for 5 minutes. Labels: severity: page. Annotation summary: exactly `More than 5% of requests are failing`. It's graded by promtool unit tests (9% errors must fire after 5m, 1% must never fire).",
+  "hints": [
+    "groups:\\n  - name: web\\n    rules:\\n      - alert: HighErrorRate",
+    "expr: sum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m])) > 0.05",
+    "for: 5m",
+    "promtool check rules rules.yml"
+  ],
+  "order": 1,
+  "workdir": "work"
+}

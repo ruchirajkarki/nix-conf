@@ -46,6 +46,8 @@
     devops-iac = import ./packs/devops-iac args;
     devops-config = import ./packs/devops-config args;
     devops-k8s = import ./packs/devops-k8s args;
+    devops-observe = import ./packs/devops-observe args;
+    devops-gitops = import ./packs/devops-gitops args;
   };
 
   # Build one pack directory and fail the build if `learn check` finds

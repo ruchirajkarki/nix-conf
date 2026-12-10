@@ -1,0 +1,13 @@
+{
+  "title": "Encrypt a Secret with sops + age",
+  "difficulty": "Beginner",
+  "category": "sops + age",
+  "goal": "work/db-secret.yaml is a Kubernetes Secret in plain text. Create an age key at work/key.txt, then encrypt the file in place with sops so only the stringData values are encrypted (metadata like the name must stay readable). Decrypting with your key must give back the original password.",
+  "hints": [
+    "age-keygen -o key.txt  (prints the public key age1...)",
+    "sops -e -i --age <public key> --encrypted-regex '^(data|stringData)$' db-secret.yaml",
+    "SOPS_AGE_KEY_FILE=key.txt sops -d db-secret.yaml"
+  ],
+  "order": 1,
+  "workdir": "work"
+}

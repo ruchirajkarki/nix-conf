@@ -1,0 +1,226 @@
+track = "devops"
+stage = 11
+title = "GitOps & secrets"
+description = "Run deployments from Git with Argo CD (sync, prune, self-heal, promotion), and handle secrets safely: sops + age, External Secrets, rotation and leak scanning."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "config"
+label = "Config"
+
+[[layers]]
+id = "cmd"
+label = "Command"
+
+[[items]]
+id = "concept:gitops"
+command = "GitOps"
+expansion = "Git holds the desired state; an agent in the cluster pulls it and continuously reconciles the live state to match"
+layer = "concept"
+category = "GitOps"
+summary = "Operating via Git instead of running kubectl or CI pushes"
+when_to_use = "Every change is a reviewed commit; rollback = git revert."
+example = "merge PR bumping image tag -> Argo CD syncs"
+
+[[items]]
+id = "concept:opengitops"
+command = "OpenGitOps principles"
+expansion = "1. declarative 2. versioned and immutable 3. pulled automatically 4. continuously reconciled"
+layer = "concept"
+category = "GitOps"
+summary = "The four principles that define GitOps"
+when_to_use = "Judging whether a setup is really GitOps."
+example = "CI running kubectl apply = push, not GitOps"
+
+[[items]]
+id = "concept:push-vs-pull"
+command = "Push vs pull deployment"
+expansion = "push: CI has cluster credentials and applies. pull: an in-cluster agent fetches from Git; CI only writes Git"
+layer = "concept"
+category = "GitOps"
+summary = "Why GitOps pulls"
+when_to_use = "Pull keeps cluster admin credentials out of CI and fixes drift continuously."
+example = "CI: update image tag in deploy repo; Argo CD: apply it"
+
+[[items]]
+id = "concept:argocd"
+command = "Argo CD"
+expansion = "GitOps controller for Kubernetes with a UI; Application objects map a Git path to a cluster namespace"
+layer = "concept"
+category = "Argo CD"
+summary = "The most common GitOps tool"
+when_to_use = "Deploying and tracking every app per environment."
+example = "kubectl get applications -n argocd"
+
+[[items]]
+id = "cfg:application"
+command = "Application (source / destination)"
+expansion = "source: repoURL + path + targetRevision; destination: server + namespace"
+layer = "config"
+category = "Argo CD"
+summary = "Declare one app Argo CD manages"
+when_to_use = "One Application per app per environment."
+example = "source: { repoURL: ..., path: overlays/prod, targetRevision: main }"
+
+[[items]]
+id = "cfg:automated"
+command = "syncPolicy.automated { prune, selfHeal }"
+expansion = "auto-sync on Git changes; prune deletes resources removed from Git; selfHeal reverts manual drift"
+layer = "config"
+category = "Argo CD"
+summary = "Make Argo CD apply and enforce Git automatically"
+when_to_use = "Without selfHeal, a manual kubectl edit stays until the next commit."
+example = "syncPolicy:\\n  automated: { prune: true, selfHeal: true }"
+
+[[items]]
+id = "concept:sync-status"
+command = "Synced / OutOfSync / Healthy"
+expansion = "Synced: live matches Git. Health: whether resources are actually working (Healthy, Degraded, Progressing)"
+layer = "concept"
+category = "Argo CD"
+summary = "Read an Application's state"
+when_to_use = "OutOfSync = drift or a pending change; Degraded = it applied but pods are failing."
+example = "argocd app get shop"
+
+[[items]]
+id = "concept:app-of-apps"
+command = "App of apps / ApplicationSet"
+expansion = "one Application that creates others / generate Applications from a template per cluster or folder"
+layer = "concept"
+category = "Argo CD"
+summary = "Manage many apps and environments"
+when_to_use = "Bootstrapping a whole cluster from one repo."
+example = "ApplicationSet with a git directory generator"
+
+[[items]]
+id = "concept:flux"
+command = "Flux"
+expansion = "CNCF GitOps toolkit (GitRepository + Kustomization/HelmRelease controllers), no UI by default"
+layer = "concept"
+category = "GitOps"
+summary = "The other main GitOps tool"
+when_to_use = "Same principles as Argo CD, more composable, CLI-first."
+example = "flux get kustomizations"
+
+[[items]]
+id = "concept:env-promotion"
+command = "Environment promotion"
+expansion = "move a version from dev to staging to prod by changing files (image tag) per environment folder via PRs"
+layer = "concept"
+category = "GitOps"
+summary = "How releases move between environments in GitOps"
+when_to_use = "A PR copies the tested tag from staging/ to prod/."
+example = "overlays/prod/kustomization.yaml images.newTag: 1.4.2"
+
+[[items]]
+id = "concept:secret-zero"
+command = "The secrets problem"
+expansion = "Git must hold everything... except plain secrets; something must decrypt or fetch them at deploy time"
+layer = "concept"
+category = "Secrets"
+summary = "Why secrets need special handling in GitOps"
+when_to_use = "Choosing between encrypted-in-Git (sops) and fetched-at-runtime (ESO)."
+example = "never: kind: Secret with plain values in Git"
+
+[[items]]
+id = "cmd:age-keygen"
+command = "age-keygen -o key.txt"
+expansion = "create an age key pair (public key starts with age1...)"
+layer = "cmd"
+category = "sops + age"
+summary = "Make an encryption key for sops"
+when_to_use = "One key per person/cluster; back up private keys in a password manager."
+example = "age-keygen -o ~/.config/sops/age/keys.txt"
+
+[[items]]
+id = "cmd:sops-encrypt"
+command = "sops -e -i file.yaml"
+expansion = "encrypt values (not keys) in place, using .sops.yaml rules or --age <pubkey>"
+layer = "cmd"
+category = "sops + age"
+summary = "Encrypt a file so it can be committed"
+when_to_use = "Secrets in GitOps repos; diffs still show which keys changed."
+example = "sops -e -i k8s/db-secret.yaml"
+
+[[items]]
+id = "cmd:sops-decrypt"
+command = "sops -d file.yaml"
+expansion = "decrypt to stdout (needs the private key: SOPS_AGE_KEY_FILE)"
+layer = "cmd"
+category = "sops + age"
+summary = "Read an encrypted file"
+when_to_use = "Checking a value; Flux and helm-secrets decrypt at deploy time."
+example = "SOPS_AGE_KEY_FILE=key.txt sops -d secret.yaml"
+
+[[items]]
+id = "cfg:sops-yaml"
+command = ".sops.yaml creation_rules"
+expansion = "which files to encrypt with which keys (path_regex), and which fields (encrypted_regex)"
+layer = "config"
+category = "sops + age"
+summary = "Configure sops once per repo"
+when_to_use = "So `sops -e` needs no flags, and k8s metadata stays readable."
+example = "creation_rules:\\n  - path_regex: k8s/.*\\.yaml\\n    encrypted_regex: ^(data|stringData)$\\n    age: age1..."
+
+[[items]]
+id = "concept:sealed-secrets"
+command = "Sealed Secrets"
+expansion = "encrypt a Secret with the cluster controller's public key; only that cluster can decrypt it"
+layer = "concept"
+category = "Secrets"
+summary = "Cluster-specific encrypted Secrets in Git"
+when_to_use = "Simple setups with one cluster; kubeseal CLI."
+example = "kubeseal < secret.yaml > sealed.yaml"
+
+[[items]]
+id = "concept:eso"
+command = "External Secrets Operator"
+expansion = "syncs secrets from a manager (AWS Secrets Manager, Vault, Bitwarden) into Kubernetes Secrets"
+layer = "concept"
+category = "Secrets"
+summary = "Keep secrets in a manager; Git holds only references"
+when_to_use = "Central rotation and audit; nothing encrypted in Git at all."
+example = "kind: ExternalSecret  remoteRef: { key: prod/db, property: password }"
+
+[[items]]
+id = "concept:vault"
+command = "HashiCorp Vault / OpenBao"
+expansion = "secrets manager with dynamic short-lived credentials, leasing and audit (OpenBao is the open-source fork)"
+layer = "concept"
+category = "Secrets"
+summary = "A dedicated secrets server"
+when_to_use = "Dynamic DB credentials per app; large organisations."
+example = "vault kv get secret/shop/db"
+
+[[items]]
+id = "concept:rotation"
+command = "Rotation"
+expansion = "changing secrets regularly and immediately after a leak; design so rotation is routine"
+layer = "concept"
+category = "Secrets"
+summary = "Limit how long a leaked secret is useful"
+when_to_use = "A key leaked in Git must be revoked and rotated; deleting the commit is not enough."
+example = "rotate the token, then rewrite history if needed"
+
+[[items]]
+id = "cmd:gitleaks"
+command = "gitleaks dir . / gitleaks git"
+expansion = "scan files or git history for secrets (API keys, tokens, private keys)"
+layer = "cmd"
+category = "Secrets"
+summary = "Catch committed secrets before they ship"
+when_to_use = "Pre-commit hook and CI on every PR."
+example = "gitleaks git --no-banner -v"
+
+[[items]]
+id = "concept:least-privilege-secrets"
+command = "Least privilege for secrets"
+expansion = "each app/CI job gets only the secrets it needs, ideally short-lived"
+layer = "concept"
+category = "Secrets"
+summary = "Limit the blast radius of a leak"
+when_to_use = "OIDC for CI (stage 6), per-namespace RBAC, scoped tokens."
+example = "deploy job can read prod/deploy-key, nothing else"
