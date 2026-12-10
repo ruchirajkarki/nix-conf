@@ -1,0 +1,13 @@
+{
+  "title": "Make It ShellCheck-Clean",
+  "difficulty": "Beginner",
+  "category": "Robustness",
+  "goal": "work/compress.sh gzips each file given as an argument into archive/. It breaks on file names with spaces. Fix it so `shellcheck compress.sh` reports nothing and `bash compress.sh 'my app.log'` writes archive/my app.log.gz.",
+  "hints": [
+    "shellcheck compress.sh  (read each SC code)",
+    "quote every expansion: \"$@\", \"$f\", \"$dest\"",
+    "basename \"$f\""
+  ],
+  "order": 1,
+  "workdir": "work"
+}

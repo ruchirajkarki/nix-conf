@@ -1,0 +1,13 @@
+{
+  "title": "Write a Backup Script",
+  "difficulty": "Intermediate",
+  "category": "Structure",
+  "goal": "Write work/backup.sh SRC DEST: it archives directory SRC into DEST/<basename of SRC>-<YYYY-MM-DD>.tar.gz (creating DEST if needed). With the wrong number of arguments it prints a usage line to stderr and exits non-zero; if SRC isn't a directory it exits non-zero too. Try it on work/site/.",
+  "hints": [
+    "start from the template in lesson 1 (learn devops-scripting read 1)",
+    "date +%F gives YYYY-MM-DD",
+    "tar czf \"$archive\" -C \"$(dirname \"$src\")\" \"$(basename \"$src\")\""
+  ],
+  "order": 2,
+  "workdir": "work"
+}

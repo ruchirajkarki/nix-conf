@@ -1,0 +1,13 @@
+{
+  "title": "Serve a Static Site",
+  "difficulty": "Beginner",
+  "category": "nginx config",
+  "goal": "Finish the starter work/nginx.conf so nginx serves the files in work/site/ on 127.0.0.1 at the port in work/PORT. / must return site/index.html and /about.html the about page. Test with: sh nginx.sh test, then sh nginx.sh start, then curl.",
+  "hints": [
+    "events {}  http { server { listen PORT; location / { root ...; index index.html; } } }",
+    "root can be relative to the prefix: root site;",
+    "sh nginx.sh stop before starting again"
+  ],
+  "order": 1,
+  "workdir": "work"
+}

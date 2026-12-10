@@ -1,0 +1,18 @@
+{
+  "title": "Containerize the App",
+  "difficulty": "Beginner",
+  "category": "Dockerfile",
+  "goal": "Write work/Dockerfile for work/app.py (a stdlib Python web server on port 8000). Use a small pinned python base (e.g. python:3.13-alpine), run as a non-root user, and use the JSON (exec) form of CMD. Build it as the tag in work/IMAGE and check it with: docker run --rm -p 127.0.0.1:8080:8000 $(cat IMAGE)",
+  "hints": [
+    "FROM python:3.13-alpine / WORKDIR /app / COPY app.py .",
+    "alpine adds users with: RUN adduser -D app",
+    "CMD [\"python\", \"app.py\"]",
+    "docker build -t $(cat IMAGE) ."
+  ],
+  "order": 2,
+  "workdir": "work",
+  "requires": [
+    "docker",
+    "network"
+  ]
+}

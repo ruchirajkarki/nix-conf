@@ -1,0 +1,13 @@
+{
+  "title": "Schedule Jobs with cron",
+  "difficulty": "Beginner",
+  "category": "Scheduling",
+  "goal": "Write work/crontab with three entries: /usr/local/bin/backup.sh at 02:30 every day; /usr/local/bin/healthcheck.sh every 15 minutes; /usr/local/bin/report.sh at 09:00 every Monday. (Fields: minute hour day-of-month month day-of-week command.)",
+  "hints": [
+    "30 2 * * * /usr/local/bin/backup.sh",
+    "*/15 for 'every 15'",
+    "Monday is 1 (or MON)"
+  ],
+  "order": 5,
+  "workdir": "work"
+}

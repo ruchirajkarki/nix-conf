@@ -1,0 +1,14 @@
+{
+  "title": "Lint the Dockerfile",
+  "difficulty": "Beginner",
+  "category": "Security",
+  "goal": "work/Dockerfile works but breaks several best practices. Fix it until `hadolint Dockerfile` prints nothing (work/.hadolint.yaml already ignores package version pinning, DL3008). Also make the image run as a non-root user.",
+  "hints": [
+    "hadolint Dockerfile  (each DLxxxx code links to an explanation)",
+    "a pinned tag instead of :latest",
+    "one RUN: apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*",
+    "COPY instead of ADD; CMD [\"python\", \"app.py\"]; RUN useradd -m app + USER app"
+  ],
+  "order": 1,
+  "workdir": "work"
+}

@@ -39,6 +39,9 @@
     devops = import ./packs/devops args;
     devops-linux = import ./packs/devops-linux args;
     devops-net = import ./packs/devops-net args;
+    devops-scripting = import ./packs/devops-scripting args;
+    devops-web = import ./packs/devops-web args;
+    devops-containers = import ./packs/devops-containers args;
   };
 
   # Build one pack directory and fail the build if `learn check` finds

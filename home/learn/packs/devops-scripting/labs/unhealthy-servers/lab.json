@@ -1,0 +1,12 @@
+{
+  "title": "Pick Unhealthy Servers with jq",
+  "difficulty": "Beginner",
+  "category": "Data",
+  "goal": "work/servers.json is a monitoring API response. Write the names of the servers whose healthy field is false to work/answer.txt, one per line, in the order they appear. Use jq.",
+  "hints": [
+    "jq '.servers[0]' servers.json  (look at the shape first)",
+    "jq -r '.servers[] | select(.healthy == false) | .name'"
+  ],
+  "order": 3,
+  "workdir": "work"
+}

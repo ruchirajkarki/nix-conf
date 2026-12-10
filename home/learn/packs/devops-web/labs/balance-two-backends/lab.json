@@ -1,0 +1,13 @@
+{
+  "title": "Balance Two Backends",
+  "difficulty": "Intermediate",
+  "category": "Load balancing",
+  "goal": "Two copies of the app run on the ports in work/BLUE and work/GREEN. Configure nginx on work/PORT with an upstream containing both, so requests are spread across them. Each response says which backend answered.",
+  "hints": [
+    "upstream app { server 127.0.0.1:BLUE; server 127.0.0.1:GREEN; }",
+    "location / { proxy_pass http://app; }",
+    "for i in 1 2 3 4; do curl -s 127.0.0.1:$(cat PORT)/; echo; done"
+  ],
+  "order": 3,
+  "workdir": "work"
+}

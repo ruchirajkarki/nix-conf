@@ -1,0 +1,18 @@
+{
+  "title": "Shrink It with a Multi-Stage Build",
+  "difficulty": "Intermediate",
+  "category": "Images",
+  "goal": "work/ holds a small Go web server. Its Dockerfile ships the whole Go toolchain (hundreds of MB). Rewrite it as a multi-stage build so the final image is under 30 MB and still serves on port 8080. Build tag: the name in work/IMAGE.",
+  "hints": [
+    "stage 1: FROM golang:1.24-alpine AS build; RUN CGO_ENABLED=0 go build -o /out/server .",
+    "stage 2: FROM alpine:3.21; COPY --from=build /out/server /usr/local/bin/server",
+    "USER nobody; CMD [\"server\"]",
+    "docker images $(cat IMAGE)  shows the size"
+  ],
+  "order": 3,
+  "workdir": "work",
+  "requires": [
+    "docker",
+    "network"
+  ]
+}

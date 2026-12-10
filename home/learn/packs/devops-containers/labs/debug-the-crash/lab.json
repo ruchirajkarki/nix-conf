@@ -1,0 +1,18 @@
+{
+  "title": "Debug a Crashing Container",
+  "difficulty": "Beginner",
+  "category": "Debugging",
+  "goal": "work/run.sh starts the api container (named in work/NAME), but it exits right away. Find out why from the container's logs, fix run.sh, remove the dead container and run run.sh again so the api stays up. It should connect to postgres://db:5432/shop.",
+  "hints": [
+    "docker ps -a --filter name=$(cat NAME)",
+    "docker logs $(cat NAME)",
+    "add -e VAR=value to the docker run line in run.sh",
+    "docker rm $(cat NAME) before re-running"
+  ],
+  "order": 4,
+  "workdir": "work",
+  "requires": [
+    "docker",
+    "network"
+  ]
+}

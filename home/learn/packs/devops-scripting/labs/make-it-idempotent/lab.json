@@ -1,0 +1,14 @@
+{
+  "title": "Make a Provisioning Script Idempotent",
+  "difficulty": "Intermediate",
+  "category": "Robustness",
+  "goal": "work/provision.sh DIR sets up an app in DIR: creates releases/, adds max_connections=200 to app.conf, and points the current symlink at releases/v2. Run twice, it crashes or duplicates the config line. Make it idempotent: running it twice must succeed both times and leave exactly the same result as running it once.",
+  "hints": [
+    "mkdir -p",
+    "grep -qx 'max_connections=200' \"$dir/app.conf\" || echo ... >> ...",
+    "ln -sfn releases/v2 \"$dir/current\"",
+    "test: bash provision.sh /tmp/x; bash provision.sh /tmp/x"
+  ],
+  "order": 4,
+  "workdir": "work"
+}

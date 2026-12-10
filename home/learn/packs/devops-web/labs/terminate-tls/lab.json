@@ -1,0 +1,13 @@
+{
+  "title": "Terminate TLS and Redirect HTTP",
+  "difficulty": "Advanced",
+  "category": "TLS",
+  "goal": "work/tls/ has a certificate and key for shop.local. Configure nginx so: (1) the port in work/TLS_PORT serves HTTPS with that certificate and proxies to the app on work/BACKEND with X-Forwarded-Proto set; (2) the port in work/PORT answers every request with a 301 redirect to https://$host$request_uri.",
+  "hints": [
+    "listen 127.0.0.1:TLS_PORT ssl; ssl_certificate tls/cert.pem; ssl_certificate_key tls/key.pem;",
+    "second server: listen 127.0.0.1:PORT; return 301 https://$host$request_uri;",
+    "curl -k https://127.0.0.1:$(cat TLS_PORT)/  and  curl -sI -H 'Host: shop.local' 127.0.0.1:$(cat PORT)/cart"
+  ],
+  "order": 4,
+  "workdir": "work"
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Put Caddy in Front",
+  "difficulty": "Beginner",
+  "category": "Caddy",
+  "goal": "Do the same job with Caddy: write work/Caddyfile that listens on plain HTTP at the port in work/PORT and reverse-proxies to the app on work/BACKEND. Check it with caddy validate. Run it with: sh caddy.sh",
+  "hints": [
+    "http://:PORT {\\n  reverse_proxy 127.0.0.1:BACKEND\\n}",
+    "caddy validate --config Caddyfile --adapter caddyfile",
+    "Caddy sets X-Forwarded-For for you"
+  ],
+  "order": 5,
+  "workdir": "work"
+}

@@ -1,0 +1,287 @@
+track = "devops"
+stage = 4
+title = "Web servers & reverse proxies"
+description = "nginx and Caddy in front of your apps: serving files, proxying with the right headers, load balancing, TLS termination and redirects."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "config"
+label = "Config directive"
+
+[[layers]]
+id = "cmd"
+label = "Command"
+
+[[items]]
+id = "concept:web-vs-app"
+command = "Web server vs app server"
+expansion = "web server (nginx, Caddy): connections, TLS, static files, routing. App server (gunicorn, node): runs your code"
+layer = "concept"
+category = "Concepts"
+summary = "The split between the server facing the internet and the app behind it"
+when_to_use = "Why production apps sit behind nginx instead of exposing node or gunicorn directly."
+example = "nginx :443 -> node :3000"
+
+[[items]]
+id = "concept:reverse-proxy"
+command = "Reverse proxy"
+expansion = "server that accepts client requests and forwards them to backend servers, returning their responses"
+layer = "concept"
+category = "Concepts"
+summary = "A server in front of your apps that clients talk to instead"
+when_to_use = "TLS termination, one domain for many services, load balancing, hiding internal ports."
+example = "shop.example.com/api -> api:8000, / -> web:3000"
+
+[[items]]
+id = "concept:forward-proxy"
+command = "Forward proxy"
+expansion = "server your *clients* send outbound traffic through (corporate proxy, Squid)"
+layer = "concept"
+category = "Concepts"
+summary = "A proxy acting for clients, not servers"
+when_to_use = "Contrast with reverse proxy; HTTP_PROXY env vars point at forward proxies."
+example = "export HTTPS_PROXY=http://proxy:3128"
+
+[[items]]
+id = "cfg:server"
+command = "server { listen 80; server_name shop.example.com; }"
+expansion = "virtual host: which port and Host names this block answers"
+layer = "config"
+category = "nginx config"
+summary = "Define a site in nginx"
+when_to_use = "Hosting several domains on one server."
+example = "server { listen 443 ssl; server_name api.example.com; }"
+
+[[items]]
+id = "cfg:location"
+command = "location /api/ { ... }"
+expansion = "match request paths: prefix (/api/), exact (= /), regex (~ \\.php$)"
+layer = "config"
+category = "nginx config"
+summary = "Route paths to different handling"
+when_to_use = "/api to the backend, everything else to static files."
+example = "location = /health { return 200 'ok'; }"
+
+[[items]]
+id = "cfg:root"
+command = "root /srv/site; index index.html;"
+expansion = "serve files from a directory"
+layer = "config"
+category = "nginx config"
+summary = "Serve static files"
+when_to_use = "Static sites, SPA builds, assets."
+example = "location / { root /srv/site; try_files $uri $uri/ /index.html; }"
+
+[[items]]
+id = "cfg:try-files"
+command = "try_files $uri $uri/ /index.html"
+expansion = "try each path in order; the last is the fallback"
+layer = "config"
+category = "nginx config"
+summary = "Serve a file if it exists, else fall back"
+when_to_use = "Single-page apps where every unknown path should load index.html."
+example = "try_files $uri =404"
+
+[[items]]
+id = "cfg:proxy-pass"
+command = "proxy_pass http://127.0.0.1:3000;"
+expansion = "forward matching requests to a backend"
+layer = "config"
+category = "Proxying"
+summary = "Send requests to an app server"
+when_to_use = "Putting nginx in front of an app."
+example = "location / { proxy_pass http://127.0.0.1:3000; }"
+caution = "A trailing slash or URI part in proxy_pass changes how the path is rewritten."
+
+[[items]]
+id = "cfg:proxy-host"
+command = "proxy_set_header Host $host;"
+expansion = "pass the original Host header to the backend (nginx sends the upstream address by default)"
+layer = "config"
+category = "Proxying"
+summary = "Keep the client's Host header when proxying"
+when_to_use = "Apps that build URLs or route by domain."
+example = "proxy_set_header Host $host;"
+
+[[items]]
+id = "cfg:xff"
+command = "proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;"
+expansion = "append the client IP to X-Forwarded-For"
+layer = "config"
+category = "Proxying"
+summary = "Tell the backend the real client IP"
+when_to_use = "Logs and rate limits in the app would otherwise only see nginx's IP."
+example = "proxy_set_header X-Real-IP $remote_addr;"
+
+[[items]]
+id = "cfg:xfp"
+command = "proxy_set_header X-Forwarded-Proto $scheme;"
+expansion = "tell the backend whether the client used http or https"
+layer = "config"
+category = "Proxying"
+summary = "Let the backend know the original scheme"
+when_to_use = "Apps that generate redirects or secure cookies behind TLS termination."
+example = "proxy_set_header X-Forwarded-Proto $scheme;"
+
+[[items]]
+id = "cfg:upstream"
+command = "upstream app { server 10.0.0.1:3000; server 10.0.0.2:3000; }"
+expansion = "named group of backends; proxy_pass http://app;"
+layer = "config"
+category = "Load balancing"
+summary = "Define a pool of backends to balance across"
+when_to_use = "Running two or more copies of an app."
+example = "upstream app { least_conn; server a:3000; server b:3000; }"
+
+[[items]]
+id = "concept:lb-methods"
+command = "round robin / least_conn / ip_hash"
+expansion = "default: rotate. least_conn: fewest active connections. ip_hash: same client -> same backend"
+layer = "concept"
+category = "Load balancing"
+summary = "nginx load-balancing algorithms"
+when_to_use = "least_conn for uneven request times; ip_hash for sticky sessions (better: no server-side session)."
+example = "upstream app { ip_hash; ... }"
+
+[[items]]
+id = "cfg:max-fails"
+command = "server a:3000 max_fails=3 fail_timeout=30s;"
+expansion = "passive health check: after 3 failures, skip this backend for 30s"
+layer = "config"
+category = "Load balancing"
+summary = "Stop sending traffic to a failing backend"
+when_to_use = "Surviving one bad instance without manual action."
+example = "server b:3000 max_fails=2 fail_timeout=10s;"
+
+[[items]]
+id = "cmd:nginx-t"
+command = "nginx -t"
+expansion = "test the configuration syntax and files without restarting"
+layer = "cmd"
+category = "Operations"
+summary = "Validate nginx config before applying it"
+when_to_use = "Always before reload; a typo + restart = outage."
+example = "sudo nginx -t && sudo systemctl reload nginx"
+
+[[items]]
+id = "cmd:nginx-reload"
+command = "nginx -s reload"
+expansion = "re-read config gracefully: new workers start, old ones finish their requests"
+layer = "cmd"
+category = "Operations"
+summary = "Apply config changes without dropping connections"
+when_to_use = "Every config change in production."
+example = "sudo nginx -s reload"
+
+[[items]]
+id = "concept:access-error-log"
+command = "access_log / error_log"
+expansion = "one line per request (status, bytes, time) / problems nginx hit (upstream refused, permission denied)"
+layer = "concept"
+category = "Operations"
+summary = "nginx's two logs and what each tells you"
+when_to_use = "502s: error_log says why (connect() failed: Connection refused)."
+example = "tail -f /var/log/nginx/error.log"
+
+[[items]]
+id = "cfg:ssl"
+command = "listen 443 ssl; ssl_certificate cert.pem; ssl_certificate_key key.pem;"
+expansion = "terminate TLS in nginx with a certificate and key"
+layer = "config"
+category = "TLS"
+summary = "Serve HTTPS from nginx"
+when_to_use = "Every public site."
+example = "ssl_protocols TLSv1.2 TLSv1.3;"
+
+[[items]]
+id = "cfg:redirect-https"
+command = "return 301 https://$host$request_uri;"
+expansion = "permanent redirect from HTTP to the same URL on HTTPS"
+layer = "config"
+category = "TLS"
+summary = "Send all HTTP traffic to HTTPS"
+when_to_use = "The port-80 server block of every HTTPS site."
+example = "server { listen 80; return 301 https://$host$request_uri; }"
+
+[[items]]
+id = "concept:tls-termination"
+command = "TLS termination"
+expansion = "the proxy decrypts HTTPS; backends get plain HTTP on a private network"
+layer = "concept"
+category = "TLS"
+summary = "Handling TLS at the edge instead of in every app"
+when_to_use = "Central certificate management; apps don't need to know about TLS."
+example = "nginx :443 (TLS) -> app :3000 (HTTP)"
+
+[[items]]
+id = "concept:acme"
+command = "ACME / Let's Encrypt"
+expansion = "protocol for automated free certificates; the server proves control of the domain (HTTP-01, DNS-01)"
+layer = "concept"
+category = "TLS"
+summary = "How certificates are issued and renewed automatically"
+when_to_use = "Caddy does this built in; with nginx use certbot."
+example = "certbot --nginx -d shop.example.com"
+
+[[items]]
+id = "cfg:gzip"
+command = "gzip on; gzip_types text/css application/json;"
+expansion = "compress responses for clients that accept it"
+layer = "config"
+category = "Performance"
+summary = "Shrink text responses"
+when_to_use = "Faster pages; JSON APIs."
+example = "gzip on;"
+
+[[items]]
+id = "cfg:proxy-cache"
+command = "proxy_cache_path ... ; proxy_cache mycache;"
+expansion = "cache backend responses in nginx"
+layer = "config"
+category = "Performance"
+summary = "Serve repeated responses from a cache"
+when_to_use = "Expensive pages that change rarely."
+example = "proxy_cache_valid 200 10m;"
+
+[[items]]
+id = "cfg:limit-req"
+command = "limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;"
+expansion = "rate-limit requests per client IP (apply with limit_req zone=api burst=20;)"
+layer = "config"
+category = "Performance"
+summary = "Throttle abusive clients"
+when_to_use = "Login endpoints and public APIs."
+example = "location /login { limit_req zone=api burst=5; }"
+
+[[items]]
+id = "cfg:timeouts"
+command = "proxy_read_timeout 60s;"
+expansion = "how long nginx waits for the backend's response before 504"
+layer = "config"
+category = "Proxying"
+summary = "Control how long nginx waits for slow backends"
+when_to_use = "Long reports or uploads that legitimately take minutes."
+example = "proxy_read_timeout 300s;"
+
+[[items]]
+id = "cfg:caddy-proxy"
+command = "example.com { reverse_proxy localhost:3000 }"
+expansion = "Caddyfile: a site that proxies to a backend, with automatic HTTPS"
+layer = "config"
+category = "Caddy"
+summary = "Reverse proxy in Caddy"
+when_to_use = "Quick setups where automatic certificates matter more than fine control."
+example = "shop.example.com {\\n  reverse_proxy app:3000\\n}"
+
+[[items]]
+id = "cmd:caddy-validate"
+command = "caddy validate --config Caddyfile --adapter caddyfile"
+expansion = "check a Caddyfile without running it"
+layer = "cmd"
+category = "Caddy"
+summary = "Validate Caddy config"
+when_to_use = "Before reload, like nginx -t."
+example = "caddy fmt --overwrite Caddyfile"

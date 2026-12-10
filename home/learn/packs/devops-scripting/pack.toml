@@ -1,0 +1,297 @@
+track = "devops"
+stage = 3
+title = "Shell scripting for automation"
+description = "Turn command-line steps into safe, repeatable scripts: strict mode, quoting, control flow, traps, idempotency, cron and jq."
+
+[[layers]]
+id = "syntax"
+label = "Bash syntax"
+
+[[layers]]
+id = "cmd"
+label = "Command"
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[items]]
+id = "syn:shebang"
+command = "#!/usr/bin/env bash"
+expansion = "first line: run this file with bash, found on PATH"
+layer = "syntax"
+category = "Basics"
+summary = "Tell the OS which interpreter runs the script"
+when_to_use = "Every script; `env` finds bash wherever it is installed (Nix, Homebrew, /bin)."
+example = "#!/usr/bin/env bash"
+
+[[items]]
+id = "syn:strict"
+command = "set -euo pipefail"
+expansion = "-e exit on error, -u error on unset variables, -o pipefail fail if any pipe stage fails"
+layer = "syntax"
+category = "Basics"
+summary = "Strict mode: make a script stop at the first failure"
+when_to_use = "Line 2 of almost every automation script."
+example = "set -euo pipefail"
+caution = "-e has exceptions (commands in if/&&/||); still check what matters explicitly."
+
+[[items]]
+id = "syn:quote"
+command = "\"$var\""
+expansion = "double-quote every variable expansion so spaces and globs stay literal"
+layer = "syntax"
+category = "Basics"
+summary = "Quote variables to stop word-splitting and globbing"
+when_to_use = "Filenames with spaces; the #1 ShellCheck warning (SC2086)."
+example = "cp \"$src\" \"$dest\"/"
+
+[[items]]
+id = "syn:cmdsub"
+command = "$(command)"
+expansion = "command substitution: replace with the command's output"
+layer = "syntax"
+category = "Basics"
+summary = "Capture a command's output into a variable"
+when_to_use = "Dates, counts, IDs: today=$(date +%F)."
+example = "count=$(wc -l < access.log)"
+
+[[items]]
+id = "syn:default"
+command = "${VAR:-default}"
+expansion = "use VAR, or 'default' if unset/empty; ${VAR:?msg} aborts if unset"
+layer = "syntax"
+category = "Variables"
+summary = "Give variables defaults or require them"
+when_to_use = "Configurable scripts: PORT=${PORT:-8080}."
+example = "dest=${1:?usage: backup.sh DEST}"
+
+[[items]]
+id = "syn:strip"
+command = "${file%.*} / ${path##*/}"
+expansion = "remove shortest suffix matching .* / longest prefix up to the last /"
+layer = "syntax"
+category = "Variables"
+summary = "Trim parts of a string without calling sed or basename"
+when_to_use = "Renaming files: ${f%.log}.gz"
+example = "name=${path##*/}"
+
+[[items]]
+id = "syn:args"
+command = "$1 $2 / \"$@\" / $#"
+expansion = "positional arguments / all arguments, each quoted / argument count"
+layer = "syntax"
+category = "Variables"
+summary = "Read the arguments passed to a script or function"
+when_to_use = "Checking usage: [ $# -eq 2 ] || usage"
+example = "for f in \"$@\"; do ...; done"
+
+[[items]]
+id = "syn:test"
+command = "[[ -f file ]] / [[ $a == b ]]"
+expansion = "bash test: file exists, string equal; -d dir, -z empty, -n non-empty, -eq/-lt numbers"
+layer = "syntax"
+category = "Control flow"
+summary = "Test files, strings and numbers in conditions"
+when_to_use = "Guarding actions: only back up if the dir exists."
+example = "[[ -d /srv/app ]] || mkdir -p /srv/app"
+
+[[items]]
+id = "syn:if"
+command = "if cmd; then ...; elif ...; else ...; fi"
+expansion = "branch on a command's exit status (0 = true)"
+layer = "syntax"
+category = "Control flow"
+summary = "Run code only when a condition holds"
+when_to_use = "`if grep -q pattern file; then` reads naturally."
+example = "if systemctl is-active --quiet nginx; then echo up; fi"
+
+[[items]]
+id = "syn:for"
+command = "for x in a b c; do ...; done"
+expansion = "loop over words (quote \"$@\" or a glob like *.log)"
+layer = "syntax"
+category = "Control flow"
+summary = "Repeat commands for each item"
+when_to_use = "Acting on each host, file or service."
+example = "for h in gorkha ktm; do ssh \"$h\" uptime; done"
+
+[[items]]
+id = "syn:while-read"
+command = "while IFS= read -r line; do ...; done < file"
+expansion = "read a file line by line, keeping spaces and backslashes"
+layer = "syntax"
+category = "Control flow"
+summary = "Process input one line at a time safely"
+when_to_use = "Iterating over lists of hosts or paths from a file."
+example = "while IFS= read -r host; do ping -c1 \"$host\"; done < hosts.txt"
+
+[[items]]
+id = "syn:case"
+command = "case $x in a) ...;; b|c) ...;; *) ...;; esac"
+expansion = "match a value against patterns"
+layer = "syntax"
+category = "Control flow"
+summary = "Branch on one value with many options"
+when_to_use = "Subcommands: case $1 in start) ...;; stop) ...;; esac"
+example = "case \"$1\" in deploy) deploy ;; *) usage ;; esac"
+
+[[items]]
+id = "syn:func"
+command = "name() { local x=$1; ...; }"
+expansion = "define a function; `local` keeps variables inside it"
+layer = "syntax"
+category = "Structure"
+summary = "Group steps into reusable functions"
+when_to_use = "Keeping a 100-line script readable: main, usage, log, die."
+example = "log() { echo \"[$(date +%T)] $*\" >&2; }"
+
+[[items]]
+id = "syn:exit"
+command = "exit 0 / exit 1 / return"
+expansion = "end the script (or function) with a status; non-zero = failure"
+layer = "syntax"
+category = "Structure"
+summary = "Report success or failure to the caller"
+when_to_use = "CI, cron and systemd act on exit codes."
+example = "[[ -n $TOKEN ]] || { echo 'TOKEN missing' >&2; exit 1; }"
+
+[[items]]
+id = "syn:stderr"
+command = "echo msg >&2"
+expansion = "print to stderr, keeping stdout clean for data"
+layer = "syntax"
+category = "Structure"
+summary = "Send messages and errors to stderr"
+when_to_use = "Scripts whose output is piped elsewhere."
+example = "echo \"error: no such host\" >&2"
+
+[[items]]
+id = "syn:trap"
+command = "trap cleanup EXIT"
+expansion = "run a function when the script exits, however it exits"
+layer = "syntax"
+category = "Robustness"
+summary = "Always clean up temp files, locks or background jobs"
+when_to_use = "Any script that creates temp dirs or starts processes."
+example = "tmp=$(mktemp -d); trap 'rm -rf \"$tmp\"' EXIT"
+
+[[items]]
+id = "cmd:mktemp"
+command = "mktemp -d"
+expansion = "create a unique temporary directory (or file without -d)"
+layer = "cmd"
+category = "Robustness"
+summary = "Make a safe scratch directory"
+when_to_use = "Never hardcode /tmp/myscript: two runs would collide."
+example = "work=$(mktemp -d)"
+
+[[items]]
+id = "syn:heredoc"
+command = "cat <<'EOF' > file"
+expansion = "write multi-line text; quoted 'EOF' means no variable expansion"
+layer = "syntax"
+category = "Structure"
+summary = "Write a block of text or config from a script"
+when_to_use = "Generating config files."
+example = "cat <<EOF > app.env\nPORT=$port\nEOF"
+
+[[items]]
+id = "syn:arrays"
+command = "arr=(a b c); \"${arr[@]}\""
+expansion = "bash array and its quoted expansion"
+layer = "syntax"
+category = "Variables"
+summary = "Store a list safely, including items with spaces"
+when_to_use = "Building command-line arguments conditionally."
+example = "opts=(-avz); [[ $dry ]] && opts+=(--dry-run); rsync \"${opts[@]}\" src/ dst/"
+
+[[items]]
+id = "cmd:getopts"
+command = "while getopts 'nv' opt; do ..."
+expansion = "parse short flags like -n -v"
+layer = "cmd"
+category = "Structure"
+summary = "Add flags to a script"
+when_to_use = "--dry-run style options for safe automation."
+example = "while getopts 'n' o; do case $o in n) dry=1;; esac; done"
+
+[[items]]
+id = "cmd:shellcheck"
+command = "shellcheck script.sh"
+expansion = "static analysis that catches quoting bugs, typos and pitfalls"
+layer = "cmd"
+category = "Robustness"
+summary = "Lint shell scripts before they run"
+when_to_use = "In CI and before every commit of a script."
+example = "shellcheck deploy.sh"
+
+[[items]]
+id = "concept:idempotent"
+command = "Idempotent"
+expansion = "running it once or ten times leaves the same end state"
+layer = "concept"
+category = "Robustness"
+summary = "An operation that is safe to repeat"
+when_to_use = "Automation gets re-run after partial failures; every step should be safe twice."
+example = "grep -qx 'line' f || echo 'line' >> f"
+
+[[items]]
+id = "cmd:cron"
+command = "m h dom mon dow command"
+expansion = "crontab fields: minute hour day-of-month month day-of-week"
+layer = "cmd"
+category = "Scheduling"
+summary = "Schedule a command with cron"
+when_to_use = "Nightly backups, cleanups. Edit with crontab -e."
+example = "30 2 * * * /usr/local/bin/backup.sh"
+
+[[items]]
+id = "cmd:cron-step"
+command = "*/15"
+expansion = "every 15 units of that field"
+layer = "cmd"
+category = "Scheduling"
+summary = "Run something at a fixed interval"
+when_to_use = "Every 15 minutes: */15 * * * *"
+example = "*/15 * * * * /usr/local/bin/healthcheck.sh"
+
+[[items]]
+id = "concept:systemd-timer"
+command = "systemd timer"
+expansion = "a .timer unit that triggers a .service on a schedule (OnCalendar=daily)"
+layer = "concept"
+category = "Scheduling"
+summary = "systemd's replacement for cron jobs"
+when_to_use = "When you want logs in journalctl, dependencies and missed-run catch-up (Persistent=true)."
+example = "OnCalendar=*-*-* 02:30:00"
+
+[[items]]
+id = "cmd:jq"
+command = "jq '.items[] | select(.ok == false) | .name'"
+expansion = "filter and transform JSON from the command line"
+layer = "cmd"
+category = "Data"
+summary = "Query JSON (API responses, kubectl/aws output)"
+when_to_use = "Pulling one field out of a JSON response in a script."
+example = "curl -s api/servers | jq -r '.[] | .name'"
+
+[[items]]
+id = "cmd:jq-r"
+command = "jq -r"
+expansion = "raw output: strings without quotes, ready for shell use"
+layer = "cmd"
+category = "Data"
+summary = "Print jq string results without JSON quotes"
+when_to_use = "Feeding jq results into a shell loop."
+example = "for n in $(jq -r '.[].name' s.json); do ...; done"
+
+[[items]]
+id = "concept:when-python"
+command = "Bash vs Python"
+expansion = "Bash: glue commands, < ~100 lines. Python: data structures, JSON/HTTP logic, error handling, tests"
+layer = "concept"
+category = "Structure"
+summary = "When to stop writing Bash and switch to Python"
+when_to_use = "A script grows arrays of arrays, parsing, or retries with state: switch."
+example = "Ansible and most cloud SDKs are Python"

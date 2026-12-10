@@ -7,7 +7,7 @@
 # Evaluates home/learn/packs/<id> against this host's home-manager config,
 # writes <out-dir>/<id>/{pack.json,labs/}, then checks it. Try it with:
 #   LEARN_PACKS_DIR=<out-dir> learn <id>
-# Lab tools come from your PATH here; the real build uses the pack's labInputs.
+# Lab tools come from the pack's labInputs (after your own PATH, as in `learn`).
 set -euo pipefail
 
 id=${1:?usage: draft-pack.sh <pack-id> [out-dir]}
@@ -21,6 +21,17 @@ if [ "$(uname -s)" = Darwin ]; then
 else
   cfg="homeConfigurations.\"${LEARN_HM_TARGET:-$(id -un)@$(hostname)}\".config"
 fi
+
+# Same tools as the real build: build the pack's labInputs and put them on PATH.
+inputs=$(nix --extra-experimental-features 'nix-command flakes' build --no-link --print-out-paths --impure --expr "
+  let
+    flake = builtins.getFlake \"git+file://$repo\";
+    config = flake.$cfg;
+    pkgs = flake.inputs.nixpkgs.legacyPackages.\${builtins.currentSystem};
+    lib = pkgs.lib;
+    p = import $pack { inherit config pkgs lib; tomlPack = _: extra: extra; };
+  in pkgs.buildEnv { name = \"learn-draft-inputs\"; paths = p.labInputs or []; }")
+export PATH="$PATH:$inputs/bin"
 
 rm -rf "${out:?}/$id"
 mkdir -p "$out/$id"

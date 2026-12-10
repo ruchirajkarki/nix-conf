@@ -48,3 +48,37 @@ answer_is() {
   for want in "$@"; do [ "$got" = "$want" ] && return 0; done
   return 1
 }
+
+# echo_backend NAME PORT: start a tiny HTTP app on 127.0.0.1:PORT that answers
+# every request with JSON: its NAME, the path, and the Host, X-Forwarded-For,
+# X-Real-IP and X-Forwarded-Proto headers it received.
+echo_backend() {
+  local name=$1 port=$2
+  cat > "$LAB_ROOT/.echo_backend.py" <<'PY'
+import http.server, json, sys
+NAME, PORT = sys.argv[1], int(sys.argv[2])
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = json.dumps({"backend": NAME, "path": self.path,
+            "host": self.headers.get("Host"), "xff": self.headers.get("X-Forwarded-For"),
+            "real_ip": self.headers.get("X-Real-IP"), "proto": self.headers.get("X-Forwarded-Proto")}).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+    def log_message(self, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()
+PY
+  bg "backend-$name" python3 "$LAB_ROOT/.echo_backend.py" "$name" "$port"
+  wait_http "http://127.0.0.1:$port/" 10
+}
+
+# nginx_up DIR: start nginx with DIR as prefix and DIR/nginx.conf, as this
+# user, logging to stderr. nginx_down DIR stops it.
+nginx_up() {
+  local d=$1
+  nginx -e stderr -p "$d" -c "$d/nginx.conf" -g "pid $d/nginx.pid;" >"$d/.nginx.out" 2>&1
+}
+nginx_down() {
+  local d=$1
+  [ -f "$d/nginx.pid" ] && kill "$(cat "$d/nginx.pid")" 2>/dev/null || true
+  rm -f "$d/nginx.pid"
+}

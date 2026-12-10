@@ -1,0 +1,18 @@
+{
+  "title": "Compose a Two-Service Stack",
+  "difficulty": "Intermediate",
+  "category": "Compose",
+  "goal": "work/app/ is a visit counter that stores its count in Redis. Write work/compose.yaml with two services: web (built from ./app, published on 127.0.0.1 at the port in work/PORT -> container port 8000, env REDIS_HOST=cache) and cache (redis:7-alpine with a healthcheck running redis-cli ping). web must wait for cache to be healthy. Start it with: docker compose up -d --build",
+  "hints": [
+    "services: web: build: ./app  ports: [\"127.0.0.1:PORT:8000\"]",
+    "depends_on: { cache: { condition: service_healthy } }",
+    "cache: image: redis:7-alpine  healthcheck: test: [\"CMD\", \"redis-cli\", \"ping\"]",
+    "curl 127.0.0.1:$(cat PORT) twice: the count goes up"
+  ],
+  "order": 5,
+  "workdir": "work",
+  "requires": [
+    "docker",
+    "network"
+  ]
+}

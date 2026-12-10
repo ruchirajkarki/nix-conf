@@ -1,0 +1,323 @@
+track = "devops"
+stage = 5
+title = "Containers: Docker & Compose"
+description = "Images and layers, good Dockerfiles (small, non-root, cache-friendly), running and debugging containers, volumes, networks and Compose stacks."
+
+[[layers]]
+id = "concept"
+label = "Concept"
+
+[[layers]]
+id = "dockerfile"
+label = "Dockerfile"
+
+[[layers]]
+id = "cmd"
+label = "Command"
+
+[[layers]]
+id = "config"
+label = "Config"
+
+[[items]]
+id = "concept:container"
+command = "Container"
+expansion = "a normal process isolated by kernel namespaces (what it can see) and cgroups (what it can use), started from an image"
+layer = "concept"
+category = "Concepts"
+summary = "What a container really is"
+when_to_use = "Explaining why containers start in milliseconds and share the host kernel."
+example = "docker run --rm alpine ps  # PID 1 is your command"
+
+[[items]]
+id = "concept:vm-vs-container"
+command = "Container vs VM"
+expansion = "VM: full guest OS on a hypervisor. Container: shares the host kernel, packages only the app and its files"
+layer = "concept"
+category = "Concepts"
+summary = "How containers differ from virtual machines"
+when_to_use = "Choosing: containers for apps; VMs for a different kernel/OS or strong isolation."
+example = "colima runs a small Linux VM so macOS can run Linux containers"
+
+[[items]]
+id = "concept:image"
+command = "Image"
+expansion = "read-only stack of filesystem layers plus config (entrypoint, env, user), addressed by tag and digest"
+layer = "concept"
+category = "Concepts"
+summary = "The template a container is started from"
+when_to_use = "Building once and running the same image in dev, CI and prod."
+example = "python:3.13-alpine"
+
+[[items]]
+id = "concept:layers"
+command = "Layers & build cache"
+expansion = "each Dockerfile instruction makes a layer; unchanged layers are reused from cache"
+layer = "concept"
+category = "Images"
+summary = "Why instruction order changes build speed"
+when_to_use = "Copy dependency files and install them before copying source, so code edits don't reinstall everything."
+example = "COPY requirements.txt .\\nRUN pip install -r requirements.txt\\nCOPY . ."
+
+[[items]]
+id = "concept:tag-digest"
+command = "Tag vs digest"
+expansion = "tag (nginx:1.27) is a movable name; digest (nginx@sha256:...) is the exact content"
+layer = "concept"
+category = "Images"
+summary = "How images are named and pinned"
+when_to_use = "Pin a digest or exact version in production; `latest` changes under you."
+example = "FROM python:3.13.1-alpine3.21"
+
+[[items]]
+id = "df:from"
+command = "FROM image"
+expansion = "base image for this stage (also FROM x AS name for multi-stage)"
+layer = "dockerfile"
+category = "Dockerfile"
+summary = "Choose the base image"
+when_to_use = "First line of every Dockerfile; slim/alpine/distroless keep images small."
+example = "FROM python:3.13-alpine"
+
+[[items]]
+id = "df:run"
+command = "RUN cmd"
+expansion = "execute a command at build time, creating a layer"
+layer = "dockerfile"
+category = "Dockerfile"
+summary = "Install packages or build at image build time"
+when_to_use = "Chain related commands and clean up in the same RUN so the layer stays small."
+example = "RUN apk add --no-cache curl"
+
+[[items]]
+id = "df:copy"
+command = "COPY src dest"
+expansion = "copy files from the build context into the image"
+layer = "dockerfile"
+category = "Dockerfile"
+summary = "Put your files into the image"
+when_to_use = "Prefer COPY over ADD (ADD also fetches URLs and unpacks archives)."
+example = "COPY app.py /app/"
+
+[[items]]
+id = "df:workdir"
+command = "WORKDIR /app"
+expansion = "set (and create) the working directory for later instructions and the container"
+layer = "dockerfile"
+category = "Dockerfile"
+summary = "Set the directory commands run in"
+when_to_use = "Avoid RUN cd ... chains."
+example = "WORKDIR /app"
+
+[[items]]
+id = "df:cmd-entrypoint"
+command = "CMD vs ENTRYPOINT"
+expansion = "ENTRYPOINT: the program. CMD: default arguments (or default command), replaced by docker run args"
+layer = "dockerfile"
+category = "Dockerfile"
+summary = "How the container's command is decided"
+when_to_use = "ENTRYPOINT [\"gunicorn\"] + CMD [\"app:app\"]; use JSON (exec) form so signals reach your process."
+example = "CMD [\"python\", \"app.py\"]"
+
+[[items]]
+id = "df:user"
+command = "USER app"
+expansion = "run the container's process as a non-root user"
+layer = "dockerfile"
+category = "Security"
+summary = "Drop root inside the container"
+when_to_use = "Always for app images: a compromised app shouldn't be root."
+example = "RUN adduser -D app\\nUSER app"
+
+[[items]]
+id = "df:multistage"
+command = "Multi-stage build"
+expansion = "build in a big image (compilers), copy only the result into a small final image"
+layer = "dockerfile"
+category = "Images"
+summary = "Ship small images without build tools"
+when_to_use = "Go/Rust/Node builds: final image holds just the binary or dist/."
+example = "FROM golang:1.24 AS build ... FROM alpine\\nCOPY --from=build /out/app /app"
+
+[[items]]
+id = "df:dockerignore"
+command = ".dockerignore"
+expansion = "files excluded from the build context (like .gitignore)"
+layer = "dockerfile"
+category = "Images"
+summary = "Keep junk and secrets out of the build"
+when_to_use = "Excluding .git, node_modules, .env: faster builds, no leaked secrets."
+example = ".git\\nnode_modules\\n.env"
+
+[[items]]
+id = "df:healthcheck"
+command = "HEALTHCHECK CMD ..."
+expansion = "command Docker runs periodically to mark the container healthy/unhealthy"
+layer = "dockerfile"
+category = "Dockerfile"
+summary = "Let Docker know if the app inside is really working"
+when_to_use = "Compose depends_on: condition: service_healthy."
+example = "HEALTHCHECK CMD wget -qO- localhost:8000/health || exit 1"
+
+[[items]]
+id = "cmd:build"
+command = "docker build -t name:tag ."
+expansion = "build an image from the Dockerfile in this directory"
+layer = "cmd"
+category = "CLI"
+summary = "Build an image"
+when_to_use = "After changing the Dockerfile or code."
+example = "docker build -t shop:1.4.0 ."
+
+[[items]]
+id = "cmd:run"
+command = "docker run -d --name web -p 127.0.0.1:8080:8000 -e K=V image"
+expansion = "start a container: detached, named, publish host:container port, set env"
+layer = "cmd"
+category = "CLI"
+summary = "Start a container with ports and environment"
+when_to_use = "Running anything; bind to 127.0.0.1 unless it must be public."
+example = "docker run --rm -it alpine sh"
+caution = "-p 8080:8000 publishes on all interfaces and bypasses ufw on Linux."
+
+[[items]]
+id = "cmd:ps"
+command = "docker ps -a"
+expansion = "list containers (-a includes stopped ones, with exit codes)"
+layer = "cmd"
+category = "CLI"
+summary = "See what containers exist and their state"
+when_to_use = "A container 'disappeared': it probably exited, ps -a shows the code."
+example = "docker ps -a --filter name=web"
+
+[[items]]
+id = "cmd:logs"
+command = "docker logs -f --tail 50 name"
+expansion = "show a container's stdout/stderr, following"
+layer = "cmd"
+category = "Debugging"
+summary = "Read a container's output"
+when_to_use = "First step when a container exits or misbehaves."
+example = "docker logs web 2>&1 | tail"
+
+[[items]]
+id = "cmd:exec"
+command = "docker exec -it name sh"
+expansion = "run a command inside a running container"
+layer = "cmd"
+category = "Debugging"
+summary = "Get a shell in a running container"
+when_to_use = "Checking files, env or network from the container's point of view."
+example = "docker exec web env"
+
+[[items]]
+id = "cmd:inspect"
+command = "docker inspect name"
+expansion = "full JSON config and state (IP, mounts, env, exit code, health)"
+layer = "cmd"
+category = "Debugging"
+summary = "See every detail of a container or image"
+when_to_use = "Why did it exit? Which user? Which network? Use --format to pick fields."
+example = "docker inspect -f '{{.State.ExitCode}}' web"
+
+[[items]]
+id = "concept:volumes"
+command = "Volumes vs bind mounts"
+expansion = "named volume (-v data:/var/lib/x): Docker-managed storage. Bind mount (-v ./dir:/x): a host path"
+layer = "concept"
+category = "Storage"
+summary = "Keep data beyond a container's life"
+when_to_use = "Databases need a volume, or data dies with the container."
+example = "docker run -v pgdata:/var/lib/postgresql/data postgres"
+
+[[items]]
+id = "concept:networks"
+command = "User-defined network"
+expansion = "containers on the same user network reach each other by name via built-in DNS"
+layer = "concept"
+category = "Networking"
+summary = "How containers find each other"
+when_to_use = "Compose creates one per project: web reaches the db at db:5432."
+example = "docker network create app; docker run --network app --name db ..."
+
+[[items]]
+id = "cmd:compose-up"
+command = "docker compose up -d --build"
+expansion = "build and start all services in compose.yaml in the background"
+layer = "cmd"
+category = "Compose"
+summary = "Start a multi-container app"
+when_to_use = "Local stacks: app + db + cache in one command."
+example = "docker compose up -d --build"
+
+[[items]]
+id = "cmd:compose-down"
+command = "docker compose down (-v)"
+expansion = "stop and remove the stack's containers and network (-v also deletes volumes)"
+layer = "cmd"
+category = "Compose"
+summary = "Tear a stack down"
+when_to_use = "Clean slate; -v wipes database data, so be sure."
+example = "docker compose down"
+caution = "-v deletes named volumes: your database data."
+
+[[items]]
+id = "cfg:depends-on"
+command = "depends_on: { db: { condition: service_healthy } }"
+expansion = "start order, optionally waiting for a healthcheck to pass"
+layer = "config"
+category = "Compose"
+summary = "Start services in the right order"
+when_to_use = "The app crashing because the DB isn't ready yet."
+example = "depends_on:\\n  db:\\n    condition: service_healthy"
+
+[[items]]
+id = "cfg:restart"
+command = "restart: unless-stopped"
+expansion = "restart policy: no, on-failure, always, unless-stopped"
+layer = "config"
+category = "Compose"
+summary = "Keep containers running after crashes and reboots"
+when_to_use = "Long-running services on a VPS."
+example = "restart: unless-stopped"
+
+[[items]]
+id = "cmd:prune"
+command = "docker system prune"
+expansion = "delete stopped containers, unused networks, dangling images and build cache"
+layer = "cmd"
+category = "CLI"
+summary = "Free disk space used by Docker"
+when_to_use = "The disk is full of old images (see docker system df)."
+example = "docker system df && docker system prune"
+caution = "-a also removes all unused images; --volumes removes data."
+
+[[items]]
+id = "cmd:hadolint"
+command = "hadolint Dockerfile"
+expansion = "lint a Dockerfile against best-practice rules (DLxxxx codes)"
+layer = "cmd"
+category = "Security"
+summary = "Catch Dockerfile mistakes before building"
+when_to_use = "In CI next to shellcheck."
+example = "hadolint --ignore DL3008 Dockerfile"
+
+[[items]]
+id = "cmd:trivy"
+command = "trivy image name"
+expansion = "scan an image for known vulnerabilities (CVEs) and misconfigurations"
+layer = "cmd"
+category = "Security"
+summary = "Find vulnerable packages in an image"
+when_to_use = "Before shipping; in CI on every build."
+example = "trivy image --severity HIGH,CRITICAL shop:1.4.0"
+
+[[items]]
+id = "cfg:limits"
+command = "--memory 512m --cpus 1"
+expansion = "cgroup limits on a container's memory and CPU"
+layer = "config"
+category = "Runtime"
+summary = "Stop one container starving the host"
+when_to_use = "Shared servers: an OOM in one app shouldn't kill the rest."
+example = "docker run --memory 256m --cpus 0.5 worker"
