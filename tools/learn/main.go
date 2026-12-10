@@ -36,7 +36,18 @@ func run(args []string) error {
 	if len(args) > 0 {
 		switch args[0] {
 		case "-h", "--help", "help":
-			printHelp()
+			if len(args) > 1 {
+				packs, err := pack.LoadAll(pack.SearchDirs())
+				if err == nil {
+					if p := pack.Find(packs, args[1]); p != nil {
+						labs, _ := lab.LoadAll(p.LabsDir())
+						printPackHelp(p, labs)
+						return nil
+					}
+				}
+			}
+			packs, _ := pack.LoadAll(pack.SearchDirs())
+			printHelp(packs)
 			return nil
 		case "check":
 			strict, dirs := parseCheckArgs(args[1:])
@@ -75,6 +86,10 @@ func runPack(p *pack.Pack, labs []lab.Challenge, prog *progress.Store, progPath 
 		return tui.Run(p, labs, prog, progPath, tui.Options{})
 	}
 	switch args[0] {
+	case "-h", "--help", "help":
+		printPackHelp(p, labs)
+		return nil
+
 	case "list":
 		layer, category := "all", "All"
 		for i := 1; i < len(args); i++ {
@@ -186,7 +201,7 @@ func runPack(p *pack.Pack, labs []lab.Challenge, prog *progress.Store, progPath 
 		return cmd.Run()
 
 	default:
-		return fmt.Errorf("unknown subcommand %q (run 'learn --help')", args[0])
+		return fmt.Errorf("unknown subcommand %q (run 'learn %s help')", args[0], p.ID)
 	}
 }
 
@@ -239,7 +254,7 @@ func printPacks(packs []*pack.Pack) error {
 			len(prog.LabsCompleted), len(labs), len(prog.LessonsRead), lessons)
 	}
 	fmt.Println()
-	fmt.Println(dimStyle.Render("Run 'learn <pack>' to open one, or 'learn --help'."))
+	fmt.Println(dimStyle.Render("Run 'learn <pack>' to open one, 'learn help' for commands, or 'learn <pack> help'."))
 	return nil
 }
 
@@ -337,24 +352,79 @@ func checkDirs(dirs []string, strict bool) error {
 	return nil
 }
 
-func printHelp() {
-	fmt.Println(headStyle.Render("learn — terminal trainer for commands, shortcuts and settings"))
-	fmt.Println(`
-Usage:
-  learn                          List installed packs with progress
-  learn <pack>                   Open the interactive TUI for a pack
-  learn <pack> list [--layer L]  Cheatsheet for the pack (optionally one layer)
-  learn <pack> search <query>    Search commands, expansions and tips
-  learn <pack> drill [--mode M]  Spaced-repetition drill (due | weak | all)
-  learn <pack> lab [id|--list]   Hands-on sandbox labs in a temp dir
-  learn <pack> stats             Mastery counts and streak
-  learn <pack> sync              Merge progress with $OBSIDIAN_VAULT_PATH/.learn/<pack>.json
-  learn <pack> read [n]          List lessons, or read lesson n
-  learn <pack> check [--strict]  Validate the pack and run every lab end to end
-                                 (labs needing docker/k8s/floci/network are
-                                 skipped where missing; --strict fails instead)
-  learn check [--strict] <dir>.. Same, for pack directories not yet installed
+func printHelp(packs []*pack.Pack) {
+	fmt.Println(headStyle.Render("learn — terminal trainer for commands, shortcuts, lessons and labs"))
+	fmt.Println()
+	fmt.Println(cmdStyle.Render("Global commands"))
+	fmt.Println(`  learn                              List installed packs with progress
+  learn packs                        Same as 'learn'
+  learn help [pack]                  Show this help, or help tailored to one pack
+  learn check [--strict] <dir>...    Validate draft pack directories not yet installed`)
+	fmt.Println()
+	fmt.Println(cmdStyle.Render("Pack commands") + dimStyle.Render("  (also: learn <pack> help | glearn <subcmd> | git learn <subcmd>)"))
+	fmt.Println(`  learn <pack>                       Open the interactive TUI for a pack
+  learn <pack> read [n]              List lessons, or open lesson n in pager (alias: lessons)
+  learn <pack> drill [--mode M]      Spaced-repetition drill (due | weak | all)
+  learn <pack> lab [id | --list]     Hands-on sandbox labs in a temp dir
+  learn <pack> list [--layer L] [--cat C]
+                                     Print cheatsheet items (filter by layer or category)
+  learn <pack> search <query>        Search commands, expansions and tips
+  learn <pack> stats                 Mastery counts, labs solved, lessons read, streak
+  learn <pack> sync                  Merge progress with $OBSIDIAN_VAULT_PATH/.learn/<pack>.json
+  learn <pack> check [--strict]      Validate pack & run all labs (--strict requires live caps)
+  learn <pack> help                  Show layers and example commands for <pack>`)
+	fmt.Println()
+	fmt.Println(cmdStyle.Render("Inside the TUI"))
+	fmt.Println(`  1-5 / Tab    Switch tabs (Browse, Drill, Lab, Stats, Lessons)
+  j/k or ↑/↓   Navigate lists        /        Live search filter
+  l / c / x    Cycle layer/cat/reset m        Toggle mastered
+  d            Drill filtered items  Enter    Open lesson or launch lab shell
+  v / r        Verify / reset lab    s        Sync progress with Obsidian vault
+  q / Ctrl+C   Quit`)
+	if len(packs) > 0 {
+		var ids []string
+		for _, p := range packs {
+			ids = append(ids, p.ID)
+		}
+		fmt.Println()
+		fmt.Println(cmdStyle.Render("Installed packs"))
+		fmt.Println("  " + strings.Join(ids, ", "))
+	}
+	fmt.Println()
+	fmt.Println(dimStyle.Render("Shortcuts: glearn / git learn = learn git"))
+	fmt.Println(dimStyle.Render("Env: $LEARN_PACKS_DIR (colon-separated) • $FLOCI_ENDPOINT (AWS emulator)"))
+}
 
-Shortcuts: glearn / git learn = learn git
-Packs are read from $LEARN_PACKS_DIR (colon-separated) and ~/.config/learn/packs.`)
+func printPackHelp(p *pack.Pack, labs []lab.Challenge) {
+	hdr := "learn " + p.ID + " — " + p.Title
+	if p.Track != "" {
+		hdr += fmt.Sprintf("  (%s stage %d)", p.Track, p.Stage)
+	}
+	fmt.Println(headStyle.Render(hdr))
+	if p.Description != "" {
+		fmt.Println(p.Description)
+	}
+	var layerIDs []string
+	for _, l := range p.Layers {
+		layerIDs = append(layerIDs, l.ID+" ("+l.Label+")")
+	}
+	fmt.Printf("\n%s  %d items • %d labs • %d lessons\n", cmdStyle.Render("Contents:"), len(p.Items), len(labs), len(p.Lessons()))
+	if len(layerIDs) > 0 {
+		fmt.Printf("%s    %s\n", cmdStyle.Render("Layers:"), strings.Join(layerIDs, ", "))
+	}
+	fmt.Println()
+	fmt.Println(cmdStyle.Render("Commands"))
+	fmt.Printf("  learn %-16s             Open interactive TUI\n", p.ID)
+	if len(p.Lessons()) > 0 {
+		fmt.Printf("  learn %-16s read [n]    List or read the %d lessons\n", p.ID, len(p.Lessons()))
+	}
+	fmt.Printf("  learn %-16s drill       Spaced-repetition drill (--mode due|weak|all)\n", p.ID)
+	if len(labs) > 0 {
+		fmt.Printf("  learn %-16s lab --list  List the %d hands-on labs (or 'lab <id>' to start)\n", p.ID, len(labs))
+	}
+	fmt.Printf("  learn %-16s list        Cheatsheet (--layer <id> --cat <name>)\n", p.ID)
+	fmt.Printf("  learn %-16s search <q>  Search this pack\n", p.ID)
+	fmt.Printf("  learn %-16s stats       Progress & streak for this pack\n", p.ID)
+	fmt.Printf("  learn %-16s sync        Sync progress via $OBSIDIAN_VAULT_PATH\n", p.ID)
+	fmt.Printf("  learn %-16s check       Run pack & lab self-checks (--strict for live labs)\n", p.ID)
 }
