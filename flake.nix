@@ -20,11 +20,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # nix-homebrew pins brew 6.0.12, which predates the `command_wrapper`
-    # cask stanza used by casks like firefox. Override it with a release
-    # that understands it.
+    # Override nix-homebrew's own brew pin with a current release: formulae in
+    # homebrew-core track the latest brew DSL (e.g. node's `overwrite:` keyword
+    # broke `brew postinstall node` on 6.0.x, 2026-12-13).
     brew-src = {
-      url = "github:Homebrew/brew/6.0.14";
+      url = "github:Homebrew/brew/7.0.21";
       flake = false;
     };
 
@@ -41,11 +41,11 @@
       flake = false;
     };
 
-    # Pinned to 60623ec: newer nix-homebrew revisions stopped exporting
-    # HOMEBREW_ORIGINAL_BREW_FILE, which brew 6.0.14 requires, so `brew bundle`
-    # fails during `make deploy`. Remove the pin once upstream fixes it.
+    # Pinned to upstream main as of 2026-11-27 (brew 7.x support). Earlier pin
+    # 60623ec existed because newer revisions broke `brew bundle` with brew
+    # 6.0.14 (HOMEBREW_ORIGINAL_BREW_FILE); re-check that if deploys fail.
     nix-homebrew = {
-      url = "github:zhaofengli/nix-homebrew/60623ec512406261f553d24033c8a0c53fd0b7f2";
+      url = "github:zhaofengli/nix-homebrew/b279e781fbfede43b2b20e7278cf3c5312ca3301";
       inputs.brew-src.follows = "brew-src";
     };
   };
