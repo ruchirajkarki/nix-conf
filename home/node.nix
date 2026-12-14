@@ -14,7 +14,6 @@
   localBin = "${homeDirectory}/.local/bin";
   ctoPackages = "${dataHome}/cto-packages";
   freebuffPrefix = "${dataHome}/freebuff";
-  bailianPrefix = "${dataHome}/bailian";
 in
   lib.mkMerge [
     {
@@ -37,7 +36,6 @@ in
         "${dataHome}/cto/bin"
         "${dataHome}/browse/bin"
         "${freebuffPrefix}/bin"
-        "${bailianPrefix}/bin"
       ];
 
       # Ensure Corepack shims are installed once during activation so `pnpm`
@@ -73,15 +71,6 @@ in
               mkdir -p ${freebuffPrefix}
               PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${freebuffPrefix} freebuff@latest \
             || echo "warning: npm install of freebuff@latest failed; keeping the previous install" >&2
-          '';
-
-          # Install the Alibaba Cloud Model Studio (Bailian) CLI, `bl`/`bailian` (npm-only,
-          # no nixpkgs package). Skills are installed project-scope in the second-brain
-          # vault (`bl skill add --scope project`, into `.agents/skills`), NOT user-level.
-          "install-bailian-cli" = lib.hm.dag.entryAfter ["writeBoundary"] ''
-              mkdir -p ${bailianPrefix}
-              PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${bailianPrefix} bailian-cli@latest \
-            || echo "warning: npm install of bailian-cli@latest failed; keeping the previous install" >&2
           '';
         }
         # Install Playwright MCP and register it with Claude Code (user scope) as a
