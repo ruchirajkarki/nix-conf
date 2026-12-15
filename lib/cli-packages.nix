@@ -12,6 +12,7 @@ with pkgs; {
     yq-go
     ripgrep
     fd
+    fastfetch # system info banner; neofetch was removed from nixpkgs (unmaintained upstream)
     xz
     zstd
     git-extras
