@@ -17,6 +17,7 @@
     ./fzf-bat.nix
     ./neovim.nix
     ./ntl-acp.nix
+    ./zlib.nix
     ./second-brain.nix
     ./t3.nix
     ./claude.nix
