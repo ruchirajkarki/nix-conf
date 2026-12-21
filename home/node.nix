@@ -13,7 +13,6 @@
   corepackHome = "${dataHome}/corepack";
   localBin = "${homeDirectory}/.local/bin";
   ctoPackages = "${dataHome}/cto-packages";
-  freebuffPrefix = "${dataHome}/freebuff";
 in
   lib.mkMerge [
     {
@@ -35,7 +34,6 @@ in
         pnpmHome
         "${dataHome}/cto/bin"
         "${dataHome}/browse/bin"
-        "${freebuffPrefix}/bin"
       ];
 
       # Ensure Corepack shims are installed once during activation so `pnpm`
@@ -64,13 +62,6 @@ in
               mkdir -p ${dataHome}/browse
               PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${dataHome}/browse browse@latest \
             || echo "warning: npm install of browse@latest failed; keeping the previous install" >&2
-          '';
-
-          # Install the Freebuff coding agent CLI (npm-only, no nixpkgs package).
-          "install-freebuff" = lib.hm.dag.entryAfter ["writeBoundary"] ''
-              mkdir -p ${freebuffPrefix}
-              PATH="${nodejs}/bin:$PATH" ${nodejs}/bin/npm install -g --prefix ${freebuffPrefix} freebuff@latest \
-            || echo "warning: npm install of freebuff@latest failed; keeping the previous install" >&2
           '';
         }
         # Install Playwright MCP and register it with Claude Code (user scope) as a

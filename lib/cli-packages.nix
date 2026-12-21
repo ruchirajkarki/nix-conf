@@ -28,7 +28,8 @@ with pkgs; {
 
   # Interactive dev boxes.
   workstation = [
-    codex # OpenAI Codex CLI (freebuff is npm-only, see home/node.nix)
+    codex # OpenAI Codex CLI (freebuff is npm-only, see home/freebuff.nix)
+    opencode # OpenCode CLI (also shadows the broken Windows Volta shim in WSL)
     uv # runs MCP servers via uvx
   ];
 

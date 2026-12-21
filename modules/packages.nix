@@ -19,7 +19,7 @@ in {
 
       # cloud / AI
       oci-cli
-      codex # OpenAI Codex CLI (freebuff is npm-only, see home/node.nix)
+      codex # OpenAI Codex CLI (freebuff is npm-only, see home/freebuff.nix)
       gemini-cli
       google-cloud-sdk
       gws

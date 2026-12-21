@@ -48,7 +48,7 @@ Per-host differences are gated on `host` fields, never on duplicated modules: `h
 
 `home/nvm.nix` sources nvm from the `nvm-src` flake input (nvm isn't in nixpkgs; bump the tag in `flake.nix` to upgrade) with `NVM_DIR=~/.nvm` for installed versions. It loads with `--no-use`, so the Nix `nodejs_22` stays the default `node`; a `chpwd` hook runs `nvm use` in directories with an `.nvmrc` and `nvm deactivate` when leaving.
 
-Tailscale: macOS uses the `tailscale-app` cask; Linux runs `tailscaled` from `system/tailscale.nix` (state `/var/lib/tailscale`, same as the apt package, so migrating keeps node identity) with the CLI also in `home/linux.nix`. T3 Code: `home/t3.nix` installs the `t3` CLI from npm on every host (nixpkgs `t3code` lags); macOS also gets the `t3-code@nightly` desktop cask.
+Tailscale: macOS uses the `tailscale-app` cask; Linux runs `tailscaled` from `system/tailscale.nix` (state `/var/lib/tailscale`, same as the apt package, so migrating keeps node identity) with the CLI also in `home/linux.nix`. T3 Code: `home/t3.nix` installs the `t3` CLI from npm on every host (nixpkgs `t3code` lags); macOS also gets the `t3-code@nightly` desktop cask. Claude Code (`home/claude.nix`) and Freebuff (`home/freebuff.nix`) are likewise npm-installed on every host, servers included.
 
 Where things go: a tool with a home-manager `programs.*` module is configured in `home/` (don't also list it as a package); plain CLI packages go in `lib/cli-packages.nix` (shared) or `modules/packages.nix` (macOS-only); GUI apps and anything missing from nixpkgs go in `modules/homebrew.nix`.
 

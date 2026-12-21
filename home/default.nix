@@ -21,6 +21,7 @@
     ./second-brain.nix
     ./t3.nix
     ./claude.nix
+    ./freebuff.nix
     ./ssh.nix
   ];
 
