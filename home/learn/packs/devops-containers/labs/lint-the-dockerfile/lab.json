@@ -7,7 +7,7 @@
     "hadolint Dockerfile  (each DLxxxx code links to an explanation)",
     "a pinned tag instead of :latest",
     "one RUN: apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*",
-    "COPY instead of ADD; CMD [\"python\", \"app.py\"]; RUN useradd -m app + USER app"
+    "COPY instead of ADD; CMD [\"python\", \"app.py\"]; RUN useradd -m -u 10001 app + USER 10001 (DL3066 wants a numeric UID, not a name)"
   ],
   "order": 1,
   "workdir": "work"
