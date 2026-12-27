@@ -73,6 +73,7 @@
 
       # game dev: Godot plus the toolchain it needs for Android export
       "godot"
+      "robloxstudio"
       "temurin@17"
       "android-commandlinetools"
     ];
