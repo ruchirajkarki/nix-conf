@@ -22,6 +22,7 @@
     ./t3.nix
     ./claude.nix
     ./freebuff.nix
+    ./yutu.nix
     ./ssh.nix
   ];
 
