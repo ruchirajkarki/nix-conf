@@ -24,6 +24,7 @@
     ./claude.nix
     ./freebuff.nix
     ./yutu.nix
+    ./blood.nix
     ./ssh.nix
   ];
 
