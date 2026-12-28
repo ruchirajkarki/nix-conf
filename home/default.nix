@@ -18,6 +18,7 @@
     ./neovim.nix
     ./ntl-acp.nix
     ./zlib.nix
+    ./freenet.nix
     ./second-brain.nix
     ./t3.nix
     ./claude.nix

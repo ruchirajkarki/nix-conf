@@ -41,6 +41,14 @@
       flake = false;
     };
 
+    # Supervised self-updating node wrapper (`nix/freenet-node.sh`) from the
+    # pinned Freenet release tag. Combined with the signed release tarballs in
+    # `home/freenet.nix` so low-RAM VPSes don't compile 579 Rust crates.
+    freenet-src = {
+      url = "github:freenet/freenet-core/v1.0.0";
+      flake = false;
+    };
+
     # Pinned to upstream main as of 2026-11-27 (brew 7.x support). Earlier pin
     # 60623ec existed because newer revisions broke `brew bundle` with brew
     # 6.0.14 (HOMEBREW_ORIGINAL_BREW_FILE); re-check that if deploys fail.

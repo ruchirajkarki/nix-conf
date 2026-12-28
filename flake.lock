@@ -75,6 +75,23 @@
         "type": "github"
       }
     },
+    "freenet-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798209433,
+        "narHash": "sha256-bPeYsGbKXSI7ZCOOUSv2MchdhOXanYsVKGk0h6cUcaw=",
+        "owner": "freenet",
+        "repo": "freenet-core",
+        "rev": "7907b3fce6199ba730b3f6558a6d8de9dae454c9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "freenet",
+        "ref": "v1.0.0",
+        "repo": "freenet-core",
+        "type": "github"
+      }
+    },
     "gitignore": {
       "inputs": {
         "nixpkgs": [
@@ -205,6 +222,7 @@
       "inputs": {
         "brew-src": "brew-src",
         "darwin": "darwin",
+        "freenet-src": "freenet-src",
         "home-manager": "home-manager",
         "nix-homebrew": "nix-homebrew",
         "nixpkgs": "nixpkgs",
