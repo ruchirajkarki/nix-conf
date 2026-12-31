@@ -14,6 +14,8 @@
 # dockerEngine (optional, default false): Docker Engine (system/docker.nix) plus
 #   Portainer (system/portainer.nix) on a non-server host; work-pc-wsl uses it
 #   instead of Docker Desktop's WSL integration.
+# signCommits (optional, default false): SSH-sign commits and tags in personal
+#   GitHub repos (home/git.nix).
 # tailscaleName: the host's Tailscale MagicDNS name; home/ssh.nix turns it into
 #   an `ssh <tailscaleName>` alias (user = username) on every host.
 # flociListen (optional): run the floci AWS emulator here (home/floci.nix),
@@ -48,6 +50,7 @@
     wsl = true;
     tailscaleName = "wsl";
     dockerEngine = true;
+    signCommits = true;
   };
 
   # C-Servers Helsinki VPS, runs the Pasale production Docker stack.

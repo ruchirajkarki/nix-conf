@@ -15,6 +15,19 @@
     enable = true;
     lfs.enable = true;
 
+    # Personal GitHub repos only: personal email, plus SSH commit/tag signing on
+    # hosts that set `signCommits` (they need ~/.ssh/id_ed25519, registered on
+    # GitHub as a signing key). Work repos keep the host identity below.
+    includes = map (url: {
+      condition = "hasconfig:remote.*.url:${url}";
+      contents = lib.recursiveUpdate {user.email = "ruchirajkarki@gmail.com";} (lib.optionalAttrs (host.signCommits or false) {
+        user.signingKey = "~/.ssh/id_ed25519.pub";
+        gpg.format = "ssh";
+        commit.gpgSign = true;
+        tag.gpgSign = true;
+      });
+    }) ["git@github.com:ruchirajkarki/**" "https://github.com/ruchirajkarki/**"];
+
     settings = {
       user = {
         name = host.gitName;
